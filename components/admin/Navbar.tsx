@@ -60,6 +60,7 @@ export function AdminNavbar() {
     { href: '/admin/activity', label: 'Activity', alwaysShow: true },
     { href: '/admin/properties', label: 'Properties', alwaysShow: true },
     { href: '/admin/outreach', label: 'Outreach', alwaysShow: true },
+    { href: '/admin/suburbs', label: 'Suburbs', alwaysShow: true },
     { href: '/admin/leads', label: 'Leads', alwaysShow: true },
     { href: '/admin/analytics', label: 'Analytics', alwaysShow: false },
     { href: '/admin/market', label: 'Market', alwaysShow: false },

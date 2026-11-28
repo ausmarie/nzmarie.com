@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS appraisal_leads (
   source VARCHAR(50) DEFAULT 'website',  -- 'website', 'direct_mail', 'referral'
   
   -- Timestamps
+  is_test BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -117,6 +118,7 @@ CREATE TABLE IF NOT EXISTS report_downloads (
   -- User Agent & IP (for fraud detection)
   user_agent TEXT,
   ip_address VARCHAR(45),
+  is_test BOOLEAN NOT NULL DEFAULT FALSE,
   
   -- Timestamps
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

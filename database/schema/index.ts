@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, integer, decimal, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, integer, decimal, timestamp, index, uniqueIndex, boolean } from 'drizzle-orm/pg-core';
 
 export const appraisalLeads = pgTable('appraisal_leads', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -29,6 +29,7 @@ export const appraisalLeads = pgTable('appraisal_leads', {
   alert_status: varchar('alert_status', { length: 20 }),
   lead_id: uuid('lead_id'),
   alert_converted_at: timestamp('alert_converted_at', { withTimezone: true }),
+  is_test: boolean('is_test').notNull().default(false),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
@@ -82,6 +83,7 @@ export const reportDownloads = pgTable('report_downloads', {
   tracking_code: varchar('tracking_code', { length: 50 }),
   user_agent: text('user_agent'),
   ip_address: varchar('ip_address', { length: 45 }),
+  is_test: boolean('is_test').notNull().default(false),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   index('idx_report_email_suburb').on(table.email, table.suburb),

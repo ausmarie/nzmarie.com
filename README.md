@@ -90,6 +90,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 This site is deployed on Vercel for global edge delivery. Push to the main branch triggers automatic production deployment.
 
+The admin suburb AI analysis feature requires `OPENAI_API_KEY`; `OPENAI_MODEL` is optional and defaults to `gpt-4o-mini`.
+
 ### Page-view event processing
 
 Public page views are queued in Upstash Redis Streams and written to `page_view_events` by a Vercel Cron job. Configure `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `CRON_SECRET` in the Vercel project. The cron runs daily at 14:00 UTC to stay within Vercel Hobby's daily schedule limit. Hobby cron timing can vary by up to 59 minutes, so dashboard view counts may lag by about a day.

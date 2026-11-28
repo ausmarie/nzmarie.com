@@ -344,3 +344,36 @@ export async function releaseStreetViewLock(propertyId: string): Promise<void> {
     await redis.del(`sv:lock:${propertyId}`);
   } catch {}
 }
+
+export async function getSuburbsOverviewCached<T>(key: string): Promise<T | null> {
+  if (!redis) return null;
+  try {
+    const cached = await redis.get<T>(key);
+    if (cached !== null) {
+      if (typeof cached === 'string') return JSON.parse(cached) as T;
+      return cached;
+    }
+  } catch {}
+  return null;
+}
+
+export async function setSuburbsOverviewCached(
+  key: string,
+  data: unknown,
+  ttlSeconds: number = 300
+): Promise<void> {
+  if (!redis) return;
+  try {
+    await redis.set(key, JSON.stringify(data), { ex: ttlSeconds });
+  } catch {}
+}
+
+export async function invalidateSuburbsOverviewCache(): Promise<void> {
+  if (!redis) return;
+  try {
+    const keys = await redis.keys('suburbs:overview:*');
+    if (keys.length > 0) {
+      await redis.del(...keys);
+    }
+  } catch {}
+}

@@ -431,3 +431,43 @@ export function SkeletonOutreachListRow() {
     </div>
   );
 }
+
+export function SkeletonSuburbs() {
+  return (
+    <div data-testid="skeleton-suburbs" className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 animate-pulse">
+        <div>
+          <SkeletonBlock className="h-8 w-56 mb-2" />
+          <SkeletonBlock className="h-4 w-80" />
+        </div>
+        <div className="flex gap-2">
+          <SkeletonBlock className="h-9 w-28 rounded-lg" />
+          <SkeletonBlock className="h-9 w-28 rounded-lg" />
+          <SkeletonBlock className="h-9 w-28 rounded-lg" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <SkeletonStatCard />
+        <SkeletonStatCard />
+        <SkeletonStatCard />
+        <SkeletonStatCard />
+        <SkeletonStatCard />
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 animate-pulse">
+        <div className="p-4 border-b border-slate-100 flex flex-wrap gap-3">
+          <SkeletonBlock className="h-8 w-24 rounded-lg" />
+          <SkeletonBlock className="h-8 w-32 rounded-lg" />
+          <SkeletonBlock className="h-8 w-32 rounded-lg" />
+          <SkeletonBlock className="h-8 w-36 rounded-lg" />
+        </div>
+        <table className="w-full">
+          <tbody>
+            <SkeletonTableRows rows={8} cols={6} />
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
