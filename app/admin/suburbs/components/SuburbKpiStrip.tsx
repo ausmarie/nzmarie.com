@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { SuburbOverviewSummary } from '@/lib/suburb-analytics';
+import { calculateEngagementRates } from './suburb-ui-helpers';
 
 interface SuburbKpiStripProps {
   summary: SuburbOverviewSummary;
@@ -9,6 +10,9 @@ interface SuburbKpiStripProps {
 }
 
 export function SuburbKpiStrip({ summary, windowLabel }: SuburbKpiStripProps) {
+  const rates = calculateEngagementRates(summary);
+  const formatRate = (rate: number | null) => rate === null ? 'N/A' : `${rate.toFixed(1)}%`;
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
@@ -65,6 +69,9 @@ export function SuburbKpiStrip({ summary, windowLabel }: SuburbKpiStripProps) {
         </div>
         <div className="mt-2 text-xs text-slate-500">
           {summary.totalDownloads.toLocaleString()} Deduped Report Downloads
+          <div className="mt-1">
+            Scan Rate: {formatRate(rates.scanRate)} ({rates.netSent.toLocaleString()} Net Sent)
+          </div>
         </div>
       </div>
 
@@ -78,6 +85,9 @@ export function SuburbKpiStrip({ summary, windowLabel }: SuburbKpiStripProps) {
         <div className="mt-2 text-xs text-slate-500">
           From {summary.totalRawLeads.toLocaleString()} Raw Submissions ({windowLabel})
           <div className="mt-1">Appraisals: {summary.totalAppraisals.toLocaleString()}</div>
+          <div className="mt-1">
+            Lead Conversion: {formatRate(rates.leadConversionRate)} ({rates.netSent.toLocaleString()} Net Sent)
+          </div>
         </div>
       </div>
     </div>

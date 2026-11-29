@@ -3,6 +3,9 @@ import type { SuburbAiOutreachBrief } from './suburb-ai';
 
 export const MIN_POPULATION_GROWTH_5YR = -100;
 export const MAX_POPULATION_GROWTH_5YR = 9_999.99;
+export const RESEND_READY_COOLDOWN_DAYS = 75;
+export const RECENT_SEND_COOLDOWN_DAYS = 45;
+const HIGH_VALUE_SUBURB_THRESHOLD = 1_450_000;
 
 export type SuburbLevel = 1 | 2 | 3;
 
@@ -91,7 +94,6 @@ export interface ComponentScores {
   leadPoints: number;
   appraisalPoints: number;
   stockFactor: number;
-  cooldownFactor: number;
 }
 
 export interface StaticScoreBreakdown {
@@ -141,6 +143,63 @@ export function clampScore(value: number, min = 0, max = 100): number {
 
 export function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+export function hasSuburbEngagement(metrics: SuburbMetrics): boolean {
+  return metrics.scanUniqueDevices > 0 ||
+    metrics.dedupedLeads > 0 ||
+    metrics.dedupedAppraisals > 0;
+}
+
+export function isReadyForNextPass(
+  suburb: ScoredSuburbRecord,
+  now: Date = new Date()
+): boolean {
+  if (
+    suburb.metrics.totalSentAllTime <= 0 ||
+    suburb.metrics.eligibleUnsent <= 0 ||
+    suburb.evaluation.pauseSending ||
+    (suburb.score.dispatchStatus !== 'send_first' &&
+      suburb.score.dispatchStatus !== 'continue_send')
+  ) {
+    return false;
+  }
+  if (!suburb.metrics.lastSentAt) return false;
+  const lastSentAt = new Date(suburb.metrics.lastSentAt).getTime();
+  return Number.isFinite(lastSentAt) &&
+    now.getTime() - lastSentAt >= RESEND_READY_COOLDOWN_DAYS * 86_400_000;
+}
+
+export function getRecommendedQueueReasons(
+  suburb: ScoredSuburbRecord,
+  now: Date = new Date()
+): string[] {
+  const { metrics, evaluation, score } = suburb;
+  if (metrics.eligibleUnsent <= 0 && metrics.totalSentAllTime <= 0) {
+    return ['0 Sent · Needs Import'];
+  }
+  if (metrics.eligibleUnsent <= 0) return ['Pool Exhausted'];
+
+  const medianValue = evaluation.estMedianValue ?? metrics.marketMedianPrice;
+  const isHighValue = medianValue !== null && medianValue >= HIGH_VALUE_SUBURB_THRESHOLD;
+  const reasons: string[] = [];
+  if (metrics.lastSentAt) {
+    const daysSinceSent = (now.getTime() - new Date(metrics.lastSentAt).getTime()) / 86_400_000;
+    if (Number.isFinite(daysSinceSent) && daysSinceSent < RECENT_SEND_COOLDOWN_DAYS) {
+      reasons.push('Cooldown');
+    }
+  }
+  if (isReadyForNextPass(suburb, now)) reasons.push('Re-send Ready');
+  if (metrics.dedupedAppraisals > 0) {
+    reasons.push(`${metrics.dedupedAppraisals} Appraisal${metrics.dedupedAppraisals === 1 ? '' : 's'}`);
+  } else if (metrics.dedupedLeads > 0) {
+    reasons.push(`${metrics.dedupedLeads} Lead${metrics.dedupedLeads === 1 ? '' : 's'}`);
+  } else if (metrics.scanUniqueDevices > 0) {
+    reasons.push(`${metrics.scanUniqueDevices} Scans`);
+  }
+  reasons.push(isHighValue ? `L${score.effectiveLevel} High Value` : `L${score.effectiveLevel} Opportunity`);
+  if (metrics.eligibleUnsent >= 50) reasons.push('Fresh Pool');
+  return reasons.slice(0, 2);
 }
 
 export function computeGrossRentalYield(evaluation: SuburbEvaluationConfig): number | null {
@@ -314,22 +373,12 @@ export function computeSuburbScore(
     validSent >= 50 ? staticPoints + dynamicPoints : staticPoints / 0.7
   ));
 
-  const daysSinceSent = metrics.lastSentAt
-    ? Math.max(0, (now.getTime() - new Date(metrics.lastSentAt).getTime()) / 86_400_000)
-    : null;
-  const cooldownFactor = daysSinceSent === null || daysSinceSent >= 75
-    ? 1.15
-    : daysSinceSent >= 45
-      ? 1
-      : 0.3;
   const stockFactor = metrics.eligibleUnsent <= 0
     ? 0
     : metrics.eligibleUnsent >= 50
       ? 1
       : 0.7;
-  const sendPriorityScore = round2(clampScore(
-    opportunityScore * stockFactor * cooldownFactor
-  ));
+  const sendPriorityScore = round2(clampScore(opportunityScore * stockFactor));
 
   const computedLevel: SuburbLevel = opportunityScore >= 75
     ? 1
@@ -348,7 +397,7 @@ export function computeSuburbScore(
   let dispatchStatus: DispatchStatus;
   if (metrics.eligibleUnsent <= 0) {
     dispatchStatus = 'exhausted';
-  } else if (effectiveLevel === 3 && (evaluation.pauseSending || firstPassCompleted)) {
+  } else if (evaluation.pauseSending || (effectiveLevel === 3 && firstPassCompleted)) {
     dispatchStatus = 'paused_after_first_pass';
   } else if (effectiveLevel === 3) {
     dispatchStatus = 'first_pass_pending';
@@ -379,7 +428,7 @@ export function computeSuburbScore(
   if (metrics.eligibleUnsent <= 0) {
     riskNote = 'No Eligible Unsent Addresses';
   } else if (dispatchStatus === 'paused_after_first_pass') {
-    riskNote = 'Paused After First Pass';
+    riskNote = evaluation.pauseSending ? 'Sending Manually Paused' : 'Paused After First Pass';
   } else if (dispatchStatus === 'first_pass_pending') {
     riskNote = 'Complete The First Pass Before Further Sends';
   } else if (validSent < 50) {
@@ -407,7 +456,6 @@ export function computeSuburbScore(
       leadPoints: round2(leadPoints),
       appraisalPoints: round2(appraisalPoints),
       stockFactor,
-      cooldownFactor,
     },
     staticBreakdown,
     reasons,
@@ -417,22 +465,53 @@ export function computeSuburbScore(
 
 const STATUS_QUEUE_ORDER: Record<DispatchStatus, number> = {
   send_first: 1,
-  continue_send: 1,
-  first_pass_pending: 1,
-  paused_after_first_pass: 2,
-  exhausted: 3,
+  continue_send: 2,
+  first_pass_pending: 3,
+  paused_after_first_pass: 4,
+  exhausted: 5,
 };
+
+function getRecommendedQueueOrder(suburb: ScoredSuburbRecord): number {
+  if (
+    suburb.score.dispatchStatus === 'exhausted' &&
+    suburb.metrics.totalSentAllTime <= 0
+  ) {
+    return 5;
+  }
+  return STATUS_QUEUE_ORDER[suburb.score.dispatchStatus] +
+    (suburb.score.dispatchStatus === 'exhausted' ? 1 : 0);
+}
+
+function getRecommendedCooldownOrder(
+  suburb: ScoredSuburbRecord,
+  now: Date
+): number {
+  if (isReadyForNextPass(suburb, now)) return 0;
+  if (!suburb.metrics.lastSentAt) return 1;
+  const daysSinceSent =
+    (now.getTime() - new Date(suburb.metrics.lastSentAt).getTime()) / 86_400_000;
+  return Number.isFinite(daysSinceSent) && daysSinceSent < RECENT_SEND_COOLDOWN_DAYS
+    ? 2
+    : 1;
+}
 
 export function sortScoredSuburbs(
   items: ScoredSuburbRecord[],
-  sortBy: SuburbSortOption = 'recommended'
+  sortBy: SuburbSortOption = 'recommended',
+  now: Date = new Date()
 ): ScoredSuburbRecord[] {
   return [...items].sort((a, b) => {
     if (sortBy === 'opportunity') {
+      const stockDifference =
+        Number(b.metrics.eligibleUnsent > 0) - Number(a.metrics.eligibleUnsent > 0);
+      if (stockDifference !== 0) return stockDifference;
       if (b.score.opportunityScore !== a.score.opportunityScore) {
         return b.score.opportunityScore - a.score.opportunityScore;
       }
     } else if (sortBy === 'send_priority') {
+      const stockDifference =
+        Number(b.metrics.eligibleUnsent > 0) - Number(a.metrics.eligibleUnsent > 0);
+      if (stockDifference !== 0) return stockDifference;
       if (b.score.sendPriorityScore !== a.score.sendPriorityScore) {
         return b.score.sendPriorityScore - a.score.sendPriorityScore;
       }
@@ -453,11 +532,15 @@ export function sortScoredSuburbs(
       const pb = b.evaluation.estMedianValue ?? b.metrics.marketMedianPrice ?? -1;
       if (pb !== pa) return pb - pa;
     } else {
-      const qa = STATUS_QUEUE_ORDER[a.score.dispatchStatus];
-      const qb = STATUS_QUEUE_ORDER[b.score.dispatchStatus];
+      const qa = getRecommendedQueueOrder(a);
+      const qb = getRecommendedQueueOrder(b);
       if (qa !== qb) return qa - qb;
-      if (b.score.sendPriorityScore !== a.score.sendPriorityScore) {
-        return b.score.sendPriorityScore - a.score.sendPriorityScore;
+      const cooldownDifference =
+        getRecommendedCooldownOrder(a, now) - getRecommendedCooldownOrder(b, now);
+      if (cooldownDifference !== 0) return cooldownDifference;
+      const priorityDifference = b.score.sendPriorityScore - a.score.sendPriorityScore;
+      if (priorityDifference !== 0) {
+        return priorityDifference;
       }
     }
 

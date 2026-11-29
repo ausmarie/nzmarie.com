@@ -27,7 +27,7 @@ import {
 import { parseSuburbAiOutreachBrief, type SuburbAiOutreachBrief } from './suburb-ai';
 import { normalizeIncome, normalizePropertyValue } from './suburb-money';
 
-export const SUBURB_SCORE_VERSION = 'v2.1';
+export const SUBURB_SCORE_VERSION = 'v2.2';
 
 export interface SuburbOverviewSummary {
   totalSuburbs: number;

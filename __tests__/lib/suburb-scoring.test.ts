@@ -3,11 +3,18 @@ import {
   computeGrossRentalYield,
   computeStaticScoreBreakdown,
   computeSuburbScore,
+  getRecommendedQueueReasons,
+  hasSuburbEngagement,
+  isReadyForNextPass,
   sortScoredSuburbs,
   type ScoredSuburbRecord,
   type SuburbEvaluationConfig,
   type SuburbMetrics,
 } from '@/lib/suburb-scoring';
+import {
+  calculateEngagementRates,
+  getDispatchStatusPresentation,
+} from '@/app/admin/suburbs/components/suburb-ui-helpers';
 
 function makeMetrics(overrides: Partial<SuburbMetrics> = {}): SuburbMetrics {
   return {
@@ -286,7 +293,7 @@ describe('Suburb V2 Scoring', () => {
     expect(withPopulation.availablePoints).toBe(withoutPopulation.availablePoints);
   });
 
-  it('Applies Stock And Cooldown Factors To Send Priority', () => {
+  it('Uses A Fixed Pool-Adjusted Send Priority Independent Of Cooldown', () => {
     const now = new Date('2026-11-28T00:00:00.000Z');
     const daysAgo = (days: number) =>
       new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -315,27 +322,39 @@ describe('Suburb V2 Scoring', () => {
       highFundamentals(),
       now
     );
+    const neverSent = computeSuburbScore(
+      makeMetrics({ eligibleUnsent: 100, marketDaysToSell: 48 }),
+      highFundamentals(),
+      now
+    );
+    const manuallyPaused = computeSuburbScore(
+      makeMetrics({ eligibleUnsent: 100, marketDaysToSell: 48, lastSentAt: daysAgo(44) }),
+      makeEvaluation({ ...highFundamentals(), pauseSending: true }),
+      now
+    );
 
-    expect(recent.componentScores.cooldownFactor).toBe(0.3);
-    expect(recent.sendPriorityScore).toBe(30);
-    expect(mature.componentScores.cooldownFactor).toBe(1);
+    expect(recent.sendPriorityScore).toBe(100);
     expect(mature.sendPriorityScore).toBe(100);
-    expect(cooldownExpired.componentScores.cooldownFactor).toBe(1.15);
     expect(cooldownExpired.sendPriorityScore).toBe(100);
     expect(smallPool.componentScores.stockFactor).toBe(0.7);
     expect(smallPool.sendPriorityScore).toBe(70);
     expect(noStock.sendPriorityScore).toBe(0);
     expect(noStock.dispatchStatus).toBe('exhausted');
+    expect(recent.sendPriorityScore).toBe(mature.sendPriorityScore);
+    expect(mature.sendPriorityScore).toBe(cooldownExpired.sendPriorityScore);
+    expect(manuallyPaused.dispatchStatus).toBe('paused_after_first_pass');
+    expect(manuallyPaused.sendPriorityScore).toBe(recent.sendPriorityScore);
   });
 
-  it('Sorts Active Areas By Send Priority Before Opportunity', () => {
+  it('Sorts Recommended Rows By Eligibility Then Their Displayed Priority Score', () => {
     const highOpportunity = scoreRecord(
       'High Opportunity',
-      makeMetrics({ eligibleUnsent: 10, lastSentAt: '2026-11-20T00:00:00.000Z' })
+      makeMetrics({ eligibleUnsent: 100, totalSentAllTime: 50 }),
+      makeEvaluation({ ...highFundamentals(), manualLevel: 2 })
     );
-    const urgentArea = scoreRecord(
-      'Urgent Area',
-      makeMetrics({ eligibleUnsent: 100, lastSentAt: null }),
+    const lowerOpportunity = scoreRecord(
+      'Lower Opportunity',
+      makeMetrics({ eligibleUnsent: 100, totalSentAllTime: 50 }),
       makeEvaluation({
         medianHhIncome: 135_000,
         medianWeeklyRent: 653.846153846,
@@ -346,11 +365,155 @@ describe('Suburb V2 Scoring', () => {
         schoolZoneTier: 'tier2_solid',
         safetyScore: 65,
         medianAge: 40,
-      }),
-      1
+        manualLevel: 2,
+      })
     );
 
-    expect(sortScoredSuburbs([highOpportunity, urgentArea], 'recommended')[0].suburbName)
-      .toBe('Urgent Area');
+    expect(highOpportunity.score.sendPriorityScore)
+      .toBeGreaterThan(lowerOpportunity.score.sendPriorityScore);
+    expect(sortScoredSuburbs([lowerOpportunity, highOpportunity], 'recommended')[0].suburbName)
+      .toBe('High Opportunity');
+  });
+
+  it('Keeps Empty Pools Below In-Stock Areas In Opportunity And Priority Sorts', () => {
+    const highOpportunityNoStock = scoreRecord(
+      'High Opportunity No Stock',
+      makeMetrics({ eligibleUnsent: 0 })
+    );
+    const lowerOpportunityWithStock = scoreRecord(
+      'Lower Opportunity With Stock',
+      makeMetrics({ eligibleUnsent: 100 }),
+      makeEvaluation()
+    );
+
+    expect(highOpportunityNoStock.score.opportunityScore)
+      .toBeGreaterThan(lowerOpportunityWithStock.score.opportunityScore);
+    expect(sortScoredSuburbs(
+      [highOpportunityNoStock, lowerOpportunityWithStock],
+      'opportunity'
+    )[0].suburbName).toBe('Lower Opportunity With Stock');
+    expect(sortScoredSuburbs(
+      [highOpportunityNoStock, lowerOpportunityWithStock],
+      'send_priority'
+    )[0].suburbName).toBe('Lower Opportunity With Stock');
+  });
+
+  it('Uses The Displayed Send Priority For Recommended Ordering After Eligibility', () => {
+    const now = new Date('2026-11-28T00:00:00.000Z');
+    const readyArea = scoreRecord(
+      'Ready Area',
+      makeMetrics({
+        eligibleUnsent: 100,
+        totalSentAllTime: 50,
+        lastSentAt: new Date(now.getTime() - 90 * 86_400_000).toISOString(),
+      }),
+      makeEvaluation({ ...highFundamentals(), manualLevel: 2 })
+    );
+    const higherPriorityArea = scoreRecord(
+      'Higher Priority Area',
+      makeMetrics({ eligibleUnsent: 100, totalSentAllTime: 50, dedupedLeads: 3 }),
+      makeEvaluation({ ...highFundamentals(), manualLevel: 2 })
+    );
+
+    expect(readyArea.score.sendPriorityScore)
+      .toBeLessThan(higherPriorityArea.score.sendPriorityScore);
+    expect(sortScoredSuburbs(
+      [higherPriorityArea, readyArea],
+      'recommended',
+      now
+    )[0].suburbName).toBe('Ready Area');
+  });
+
+  it('Keeps Recently Sent Areas Behind Non-Cooling Areas Without Changing Their Scores', () => {
+    const now = new Date('2026-11-28T00:00:00.000Z');
+    const coolingArea = scoreRecord(
+      'Cooling Area',
+      makeMetrics({
+        eligibleUnsent: 100,
+        totalSentAllTime: 50,
+        lastSentAt: new Date(now.getTime() - 30 * 86_400_000).toISOString(),
+      })
+    );
+    const neutralArea = scoreRecord(
+      'Neutral Area',
+      makeMetrics({
+        eligibleUnsent: 100,
+        totalSentAllTime: 50,
+        lastSentAt: new Date(now.getTime() - 60 * 86_400_000).toISOString(),
+      })
+    );
+
+    expect(coolingArea.score.sendPriorityScore).toBe(neutralArea.score.sendPriorityScore);
+    expect(sortScoredSuburbs([coolingArea, neutralArea], 'recommended', now)[0].suburbName)
+      .toBe('Neutral Area');
+  });
+
+  it('Prioritizes engagement, respects pauses, and identifies re-send readiness', () => {
+    const now = new Date('2026-11-28T00:00:00.000Z');
+    const lastSentAt = new Date(now.getTime() - 90 * 86_400_000).toISOString();
+    const baseMetrics = {
+      eligibleUnsent: 100,
+      totalSentAllTime: 50,
+      lastSentAt,
+    };
+    const highValueArea = scoreRecord('High Value', makeMetrics(baseMetrics));
+    const engagedArea = scoreRecord(
+      'Engaged',
+      makeMetrics({ ...baseMetrics, dedupedLeads: 2 })
+    );
+    const pausedArea = scoreRecord(
+      'Paused',
+      makeMetrics(baseMetrics),
+      makeEvaluation({ ...highFundamentals(), pauseSending: true })
+    );
+
+    expect(hasSuburbEngagement(engagedArea.metrics)).toBe(true);
+    expect(isReadyForNextPass(engagedArea, now)).toBe(true);
+    expect(getRecommendedQueueReasons(engagedArea, now)).toEqual([
+      'Re-send Ready',
+      '2 Leads',
+    ]);
+    expect(sortScoredSuburbs([highValueArea, pausedArea, engagedArea])[0].suburbName)
+      .toBe('Engaged');
+    expect(sortScoredSuburbs([pausedArea, highValueArea])[0].suburbName)
+      .toBe('High Value');
+  });
+
+  it('Sorts unimported pools before exhausted pools and labels them distinctly', () => {
+    const needsPool = scoreRecord(
+      'Needs Pool',
+      makeMetrics({ eligibleUnsent: 0, totalSentAllTime: 0 }),
+      makeEvaluation()
+    );
+    const exhausted = scoreRecord(
+      'Exhausted',
+      makeMetrics({ eligibleUnsent: 0, totalSentAllTime: 100 }),
+      highFundamentals()
+    );
+
+    expect(needsPool.score.opportunityScore).toBeLessThan(exhausted.score.opportunityScore);
+    expect(sortScoredSuburbs([exhausted, needsPool])[0].suburbName).toBe('Needs Pool');
+    expect(getDispatchStatusPresentation(needsPool).label).toBe('Needs Pool');
+    expect(getRecommendedQueueReasons(needsPool)).toEqual(['0 Sent · Needs Import']);
+    expect(getDispatchStatusPresentation(exhausted).label).toBe('Pool Exhausted');
+  });
+
+  it('Calculates scan and lead conversion rates from net sent', () => {
+    expect(calculateEngagementRates({
+      totalSent: 100,
+      totalJunk: 10,
+      totalUniqueScans: 18,
+      totalDedupedLeads: 9,
+    })).toEqual({
+      netSent: 90,
+      scanRate: 20,
+      leadConversionRate: 10,
+    });
+    expect(calculateEngagementRates({
+      totalSent: 0,
+      totalJunk: 0,
+      totalUniqueScans: 0,
+      totalDedupedLeads: 0,
+    }).scanRate).toBeNull();
   });
 });

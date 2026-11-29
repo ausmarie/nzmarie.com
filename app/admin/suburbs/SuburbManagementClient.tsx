@@ -6,8 +6,8 @@ import { RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { SuburbKpiStrip } from './components/SuburbKpiStrip';
 import {
   CONFIDENCE_CONFIG,
-  DISPATCH_STATUS_CONFIG,
   LEVEL_BADGE_CONFIG,
+  getDispatchStatusPresentation,
   formatDateTime,
   formatNzd,
 } from './components/suburb-ui-helpers';
@@ -16,6 +16,9 @@ import {
   MAX_POPULATION_GROWTH_5YR,
   MIN_POPULATION_GROWTH_5YR,
   computeGrossRentalYield,
+  getRecommendedQueueReasons,
+  hasSuburbEngagement,
+  isReadyForNextPass,
 } from '@/lib/suburb-scoring';
 import type {
   HousingProfile,
@@ -587,6 +590,9 @@ export default function SuburbManagementClient() {
   const [search, setSearch] = useState('');
   const [hidePaused, setHidePaused] = useState(false);
   const [hideZeroUnsent, setHideZeroUnsent] = useState(false);
+  const [hasUnsent, setHasUnsent] = useState(false);
+  const [readyForNextPass, setReadyForNextPass] = useState(false);
+  const [hasEngagement, setHasEngagement] = useState(false);
   const [sort, setSort] = useState('recommended');
   const [loading, setLoading] = useState(true);
   const [recalculating, setRecalculating] = useState(false);
@@ -678,7 +684,14 @@ export default function SuburbManagementClient() {
   };
 
   const windowLabel = WINDOW_OPTIONS.find((option) => option.value === windowDays)?.label ?? '90 Days';
-  const rows = overview?.suburbs ?? [];
+  const rows = useMemo(() => {
+    const now = new Date();
+    return (overview?.suburbs ?? []).filter((item) =>
+      (!hasUnsent || item.metrics.eligibleUnsent > 0) &&
+      (!readyForNextPass || isReadyForNextPass(item, now)) &&
+      (!hasEngagement || hasSuburbEngagement(item.metrics))
+    );
+  }, [overview, hasUnsent, readyForNextPass, hasEngagement]);
 
   return (
     <div className="space-y-6">
@@ -757,6 +770,18 @@ export default function SuburbManagementClient() {
               <input type="checkbox" checked={hideZeroUnsent} onChange={(event) => setHideZeroUnsent(event.target.checked)} />
               Hide 0 Unsent
             </label>
+            <label className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+              <input type="checkbox" checked={hasUnsent} onChange={(event) => setHasUnsent(event.target.checked)} />
+              Has Unsent
+            </label>
+            <label className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+              <input type="checkbox" checked={readyForNextPass} onChange={(event) => setReadyForNextPass(event.target.checked)} />
+              Ready For Next Pass
+            </label>
+            <label className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+              <input type="checkbox" checked={hasEngagement} onChange={(event) => setHasEngagement(event.target.checked)} />
+              Has Engagement
+            </label>
             <label className="text-xs text-slate-500">
               Sort
               <select aria-label="Sort Suburbs" value={sort} onChange={(event) => setSort(event.target.value)} className="ml-2 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm text-slate-700">
@@ -794,7 +819,7 @@ export default function SuburbManagementClient() {
                 <tr><td colSpan={9} className="px-4 py-12 text-center text-sm text-slate-500">No Suburbs Match These Filters.</td></tr>
               ) : rows.map((item, index) => {
                 const levelConfig = LEVEL_BADGE_CONFIG[item.score.effectiveLevel];
-                const statusConfig = DISPATCH_STATUS_CONFIG[item.score.dispatchStatus];
+                const statusConfig = getDispatchStatusPresentation(item);
                 const confidence = CONFIDENCE_CONFIG[item.score.confidence];
                 const medianValue = item.evaluation.estMedianValue ?? item.metrics.marketMedianPrice;
                 const grossRentalYield = computeGrossRentalYield(item.evaluation);
@@ -830,7 +855,15 @@ export default function SuburbManagementClient() {
                     </td>
                     <td className="px-4 py-4">
                       <strong className="text-sm">{item.score.sendPriorityScore}</strong>
+                      <div className="mt-1 text-[10px] text-slate-500" title="Send Priority = Opportunity Score × pool factor; cooldown does not change this score.">
+                        Pool × {item.score.componentScores.stockFactor.toFixed(1)}
+                      </div>
                       <div className={`mt-1 text-[10px] ${confidence.textClassName}`}><span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${confidence.dotClassName}`} />{confidence.label}</div>
+                      {sort === 'recommended' && (
+                        <div className="mt-1 text-[10px] leading-4 text-slate-500">
+                          {getRecommendedQueueReasons(item).join(' · ')}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-4 text-xs">
                       <div><strong>{item.metrics.eligibleUnsent.toLocaleString()}</strong> Unsent</div>

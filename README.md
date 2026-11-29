@@ -86,6 +86,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - **Admin Dashboard**: Property and lead management system
 - **SEO Optimized**: Comprehensive meta tags and Open Graph support
 
+### Suburb Management scoring
+
+`Send Priority` is calculated as `Opportunity Score × pool factor`: 0 when there are no eligible unsent addresses, 0.7 for pools under 50, and 1.0 for pools of 50 or more. Cooldown changes Recommended Queue grouping (recent sends under 45 days are deferred; eligible re-sends at 75+ days are promoted), not the score itself. Opportunity and Send Priority sorts show in-stock suburbs before empty pools, then sort by their selected score.
+
 ## 📦 Deployment
 
 This site is deployed on Vercel for global edge delivery. Push to the main branch triggers automatic production deployment.

@@ -1,4 +1,5 @@
-import type { ConfidenceLevel, DispatchStatus, SuburbLevel } from '@/lib/suburb-scoring';
+import type { SuburbOverviewSummary } from '@/lib/suburb-analytics';
+import type { ConfidenceLevel, DispatchStatus, ScoredSuburbRecord, SuburbLevel } from '@/lib/suburb-scoring';
 
 export const LEVEL_BADGE_CONFIG: Record<
   SuburbLevel,
@@ -46,6 +47,30 @@ export const DISPATCH_STATUS_CONFIG: Record<
     className: 'bg-purple-100 text-purple-800 border border-purple-200',
   },
 };
+
+export function getDispatchStatusPresentation(suburb: ScoredSuburbRecord) {
+  if (
+    suburb.score.dispatchStatus === 'exhausted' &&
+    suburb.metrics.totalSentAllTime <= 0
+  ) {
+    return {
+      label: 'Needs Pool',
+      className: 'bg-amber-100 text-amber-800 border border-amber-200',
+    };
+  }
+  return DISPATCH_STATUS_CONFIG[suburb.score.dispatchStatus];
+}
+
+export function calculateEngagementRates(
+  summary: Pick<SuburbOverviewSummary, 'totalSent' | 'totalJunk' | 'totalUniqueScans' | 'totalDedupedLeads'>
+) {
+  const netSent = Math.max(0, summary.totalSent - summary.totalJunk);
+  return {
+    netSent,
+    scanRate: netSent > 0 ? (summary.totalUniqueScans / netSent) * 100 : null,
+    leadConversionRate: netSent > 0 ? (summary.totalDedupedLeads / netSent) * 100 : null,
+  };
+}
 
 export const CONFIDENCE_CONFIG: Record<
   ConfidenceLevel,
