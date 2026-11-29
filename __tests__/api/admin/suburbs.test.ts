@@ -38,24 +38,24 @@ describe('GET /api/admin/suburbs', () => {
     vi.mocked(getSuburbOverview).mockResolvedValue(overview as never);
   });
 
-  it('hides zero-unsent suburbs by default', async () => {
+  it('includes zero-unsent suburbs by default', async () => {
     mockAuth();
     const response = await GET(new Request('http://localhost:3000/api/admin/suburbs'));
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual(['ready']);
+    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual(['empty', 'ready']);
   });
 
-  it('includes zero-unsent suburbs when the filter is disabled', async () => {
+  it('hides zero-unsent suburbs when the filter is enabled', async () => {
     mockAuth();
     const response = await GET(
-      new Request('http://localhost:3000/api/admin/suburbs?hideZeroUnsent=false')
+      new Request('http://localhost:3000/api/admin/suburbs?hideZeroUnsent=true')
     );
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual(['empty', 'ready']);
+    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual(['ready']);
   });
 });
 
@@ -75,7 +75,7 @@ describe('PUT /api/admin/suburbs/[id]', () => {
           medianHhIncome: 141_000,
           medianWeeklyRent: 650,
           estMedianValue: 1_320_000,
-          populationGrowth5yr: 6.5,
+          populationGrowth5yr: 203.4,
           population: 10_344,
           housingProfile: 'mixed',
           schoolScore: 75,
@@ -103,7 +103,7 @@ describe('PUT /api/admin/suburbs/[id]', () => {
         medianHhIncome: 141_000,
         medianWeeklyRent: 650,
         estMedianValue: 1_320_000,
-        populationGrowth5yr: 6.5,
+        populationGrowth5yr: 203.4,
         population: 10_344,
         housingProfile: 'mixed',
         schoolZoneTier: 'tier1_core',

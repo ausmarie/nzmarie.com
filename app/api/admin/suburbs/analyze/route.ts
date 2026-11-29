@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/permissions';
 import {
+  MAX_POPULATION_GROWTH_5YR,
+  MIN_POPULATION_GROWTH_5YR,
+} from '@/lib/suburb-scoring';
+import {
   AI_HOUSING_PROFILES,
   AI_SCHOOL_ZONE_TIERS,
   parseSuburbAiOutreachBrief,
@@ -71,7 +75,12 @@ export async function POST(request: Request) {
       medianWeeklyRent: parseMetric(body.medianWeeklyRent, 'Median Weekly Rent', 1, 10_000),
       medianHhIncome: parseMetric(body.medianHhIncome, 'Median Household Income', 0, 5_000_000, normalizeIncome),
       schoolScore: parseMetric(body.schoolScore, 'School Score', 0, 100),
-      popGrowth5yr: parseMetric(body.popGrowth5yr, 'Five-Year Population Growth', -100, 100),
+      popGrowth5yr: parseMetric(
+        body.popGrowth5yr,
+        'Five-Year Population Growth',
+        MIN_POPULATION_GROWTH_5YR,
+        MAX_POPULATION_GROWTH_5YR
+      ),
     };
   } catch (error) {
     return NextResponse.json(

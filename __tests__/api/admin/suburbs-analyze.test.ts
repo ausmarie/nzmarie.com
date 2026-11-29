@@ -55,7 +55,7 @@ describe('POST /api/admin/suburbs/analyze', () => {
         estMedianValue: 1.47,
         medianWeeklyRent: 650,
         schoolScore: 82,
-        popGrowth5yr: 6.5,
+        popGrowth5yr: 203.4,
       }),
     }));
 
@@ -68,7 +68,7 @@ describe('POST /api/admin/suburbs/analyze', () => {
       medianWeeklyRent: 650,
       medianHhIncome: 133_000,
       schoolScore: 82,
-      popGrowth5yr: 6.5,
+      popGrowth5yr: 203.4,
     });
   });
 

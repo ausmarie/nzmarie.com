@@ -12,12 +12,16 @@ import {
   formatNzd,
 } from './components/suburb-ui-helpers';
 import { GEO_GROUP_NAMES } from '@/lib/suburb-geo-groups';
+import {
+  MAX_POPULATION_GROWTH_5YR,
+  MIN_POPULATION_GROWTH_5YR,
+  computeGrossRentalYield,
+} from '@/lib/suburb-scoring';
 import type {
   HousingProfile,
   SchoolZoneTier,
   ScoredSuburbRecord,
 } from '@/lib/suburb-scoring';
-import { computeGrossRentalYield } from '@/lib/suburb-scoring';
 import { parseSuburbAiOutreachBrief, type SuburbAiOutreachBrief } from '@/lib/suburb-ai';
 import {
   incomeDollarsToK,
@@ -323,7 +327,7 @@ function EvaluationDrawer({
     { label: 'Median Household Income', value: medianHhIncome, setValue: setMedianHhIncome, min: 0, max: 5_000, step: 'any', prefix: '$', suffix: 'K/yr' },
     { label: 'Est. Median Value', value: estMedianValue, setValue: setEstMedianValue, min: 0, max: 20, step: 'any', prefix: '$', suffix: 'M' },
     { label: 'Median Weekly Rent', value: medianWeeklyRent, setValue: setMedianWeeklyRent, min: 1, max: 10_000, step: '1', prefix: '$', suffix: '/wk' },
-    { label: '5-Year Population Growth', value: populationGrowth5yr, setValue: setPopulationGrowth5yr, min: -100, max: 100, step: '0.1', suffix: '%' },
+    { label: '5-Year Population Growth', value: populationGrowth5yr, setValue: setPopulationGrowth5yr, min: MIN_POPULATION_GROWTH_5YR, max: MAX_POPULATION_GROWTH_5YR, step: '0.1', suffix: '%' },
     { label: 'Population', value: population, setValue: setPopulation, min: 0, max: 1_000_000, step: '1' },
     { label: 'School Score', value: schoolScore, setValue: setSchoolScore, min: 0, max: 100, step: '1', suffix: '/100' },
     { label: 'Safety Score', value: safetyScore, setValue: setSafetyScore, min: 0, max: 100, step: '1', suffix: '/100' },
@@ -582,7 +586,7 @@ export default function SuburbManagementClient() {
   const [geoGroup, setGeoGroup] = useState('all');
   const [search, setSearch] = useState('');
   const [hidePaused, setHidePaused] = useState(false);
-  const [hideZeroUnsent, setHideZeroUnsent] = useState(true);
+  const [hideZeroUnsent, setHideZeroUnsent] = useState(false);
   const [sort, setSort] = useState('recommended');
   const [loading, setLoading] = useState(true);
   const [recalculating, setRecalculating] = useState(false);

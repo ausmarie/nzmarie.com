@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     const geoGroupFilter = searchParams.get('geoGroup') || 'all';
     const search = (searchParams.get('search') || '').trim().toLowerCase();
     const hidePaused = searchParams.get('hidePaused') === 'true';
-    const hideZeroUnsent = searchParams.get('hideZeroUnsent') !== 'false';
+    const hideZeroUnsent = searchParams.get('hideZeroUnsent') === 'true';
 
     const overview = await getSuburbOverview({
       periodKey,

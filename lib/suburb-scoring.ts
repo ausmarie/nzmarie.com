@@ -1,6 +1,9 @@
 import { normalizeIncome, normalizePropertyValue } from './suburb-money';
 import type { SuburbAiOutreachBrief } from './suburb-ai';
 
+export const MIN_POPULATION_GROWTH_5YR = -100;
+export const MAX_POPULATION_GROWTH_5YR = 9_999.99;
+
 export type SuburbLevel = 1 | 2 | 3;
 
 export type DispatchStatus =

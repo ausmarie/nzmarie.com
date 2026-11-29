@@ -6,7 +6,13 @@ import {
   updateSuburbEvaluation,
   type SuburbEvaluationUpdateInput,
 } from '@/lib/suburb-analytics';
-import type { HousingProfile, SchoolZoneTier, SuburbLevel } from '@/lib/suburb-scoring';
+import {
+  MAX_POPULATION_GROWTH_5YR,
+  MIN_POPULATION_GROWTH_5YR,
+  type HousingProfile,
+  type SchoolZoneTier,
+  type SuburbLevel,
+} from '@/lib/suburb-scoring';
 import { parseSuburbAiOutreachBrief } from '@/lib/suburb-ai';
 import { normalizeIncome, normalizePropertyValue } from '@/lib/suburb-money';
 
@@ -133,7 +139,12 @@ export async function PUT(
       20_000_000,
       normalizePropertyValue
     ),
-    populationGrowth5yr: parseOptionalNumber(body.populationGrowth5yr, 'Five-Year Population Growth', -100, 100),
+    populationGrowth5yr: parseOptionalNumber(
+      body.populationGrowth5yr,
+      'Five-Year Population Growth',
+      MIN_POPULATION_GROWTH_5YR,
+      MAX_POPULATION_GROWTH_5YR
+    ),
     population: parseOptionalNumber(body.population, 'Population', 0, 1_000_000),
     schoolScore: parseOptionalNumber(body.schoolScore, 'School Score', 0, 100),
     safetyScore: parseOptionalNumber(body.safetyScore, 'Safety Score', 0, 100),
