@@ -670,7 +670,7 @@ describe('Properties Page - Quick Filter by Suburb clears Address Input', () => 
     fireEvent.change(addressInput, { target: { value: '15 Marine Parade' } });
     expect(addressInput.value).toBe('15 Marine Parade');
 
-    // Northcross is the default selection; clicking Albany switches suburbs.
+    // Torbay is the default selection; clicking Albany switches suburbs.
     const suburbBtn = screen.getByRole('button', { name: 'Albany' });
     fireEvent.click(suburbBtn);
 
@@ -687,14 +687,14 @@ describe('Properties Page - Quick Filter by Suburb clears Address Input', () => 
     fireEvent.change(addressInput, { target: { value: '15 Marine Parade' } });
     expect(addressInput.value).toBe('15 Marine Parade');
 
-    const northcrossBtn = screen.getByRole('button', { name: 'Northcross' }) as HTMLElement;
-    expect(northcrossBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
+    const torbayBtn = screen.getByRole('button', { name: 'Torbay' }) as HTMLElement;
+    expect(torbayBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
 
     // Re-clicking the active suburb must not clear the selection or the input.
-    fireEvent.click(northcrossBtn);
+    fireEvent.click(torbayBtn);
 
     expect(addressInput.value).toBe('15 Marine Parade');
-    expect(northcrossBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
+    expect(torbayBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
   });
 
   it('does not toggle off the selected suburb when re-clicked', async () => {
@@ -1741,7 +1741,7 @@ describe('Properties Page — Address Search Resets Filters', () => {
         typeof c[0] === 'string' && c[0].startsWith('/api/admin/properties/street') && c[1]?.method === 'POST'
       );
       expect(postCall).toBeDefined();
-      expect(JSON.parse(postCall[1].body)).toEqual({ suburb: 'Northcross', start: 'Marine Parade' });
+      expect(JSON.parse(postCall[1].body)).toEqual({ suburb: 'Torbay', start: 'Marine Parade' });
     });
   });
 });

@@ -1375,8 +1375,8 @@ describe('Outreach page - Card view run ordering', () => {
         return Promise.resolve({ ok: true, json: async () => ({ success: true, reports: [] }) });
       }
       if (s.includes('/api/admin/outreach/default-report')) {
-        // Default report lands LATE, after the user clicks Unsent, so the
-        // first Pending fetch is made against the initial suburb (Northcross).
+        // Default report lands LATE, after the user clicks Unsent, so it switches
+        // from the explicitly selected Northcross suburb to Torbay.
         return new Promise((resolve) => {
           setTimeout(() => resolve({ ok: true, json: async () => ({ success: true, defaultReport: { suburb: 'Torbay', label: '2026-Q2' } }) }), 600);
         });
@@ -1447,6 +1447,9 @@ describe('Outreach page - Card view run ordering', () => {
 
     const pendingTab = await screen.findByRole('button', { name: /Pending/i });
     fireEvent.click(pendingTab);
+
+    const quick = within(screen.getByText('Quick Filter by Suburb').closest('div') as HTMLElement);
+    fireEvent.click(quick.getByRole('button', { name: 'Northcross' }));
 
     // Click Unsent before the default report (600ms) has resolved.
     const unsentBtn = await screen.findByRole('button', { name: 'Unsent' });
@@ -1682,10 +1685,10 @@ if (s.includes('/api/admin/pdf/reports')) {
       await waitFor(() => {
         expect(screen.getByText('🗺️ Filter by Street')).toBeDefined();
       });
-      // Northcross is the default suburb on first load; clicking its chip must
+      // Torbay is the default suburb on first load; clicking its chip must
       // NOT clear it because a suburb selection is mandatory.
       const quick = quickSection();
-      fireEvent.click(quick.getByRole('button', { name: 'Northcross' }));
+      fireEvent.click(quick.getByRole('button', { name: 'Torbay' }));
       fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
       await waitFor(() => {

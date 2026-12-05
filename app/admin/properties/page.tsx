@@ -900,7 +900,7 @@ export default function PropertiesPage() {
   const [filters, setFilters] = useState<Filters>({
     region: "Auckland",
     city: "North Shore City",
-    suburb: "Northcross",
+    suburb: "Torbay",
     last_sold_min_years: "5",
     last_sold_max_years: "15",
     build_year_min: "",
@@ -1772,7 +1772,7 @@ export default function PropertiesPage() {
       if (bi !== -1) return 1;
       return a.localeCompare(b);
     });
-    return sorted[0] || 'Northcross';
+    return sorted[0] || 'Torbay';
   };
 
   const handleRegionChange = (region: string) => {
@@ -1859,7 +1859,7 @@ export default function PropertiesPage() {
     setFilters({
       region: "Auckland",
       city: "North Shore City",
-      suburb: "Northcross",
+      suburb: "Torbay",
       last_sold_min_years: "5",
       last_sold_max_years: "15",
       build_year_min: "",

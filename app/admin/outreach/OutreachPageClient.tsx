@@ -267,7 +267,7 @@ export default function OutreachPage() {
 
   const [addressInput, setAddressInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [suburbFilter, setSuburbFilter] = useState('Northcross');
+  const [suburbFilter, setSuburbFilter] = useState('Torbay');
   const [streetFilter, setStreetFilter] = useState('');
   const [runStreetFilter, setRunStreetFilter] = useState<string[]>([]);
   const [campaignFilter, setCampaignFilter] = useState('');
@@ -3084,7 +3084,7 @@ export default function OutreachPage() {
           <button
             onClick={() => {
               setAddressInput('');
-              setSuburbFilter('Northcross');
+              setSuburbFilter('Torbay');
               setStreetFilter('');
               streetFocusRef.current = '';
               streetFocusSuburbRef.current = '';
@@ -4930,7 +4930,7 @@ export function ReportFilterSection({
             );
             if (!exists) {
               setDefaultReport(null);
-              setSuburbFilter('Northcross');
+              setSuburbFilter('Torbay');
               setReportSuburbFilter('');
               
             }
