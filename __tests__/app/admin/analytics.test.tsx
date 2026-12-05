@@ -2,9 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 let chartDataCalls = 0;
 let chartDataResponse: any = { success: true, data: { monthlyData: [], quarterlyData: [] } };
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SUBURB_PRIORITY_ORDER } from '@/lib/suburb-order';
 
 const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -34,45 +35,55 @@ vi.mock('@/components/admin/ExcelUploadForm', () => ({
   default: () => <div>ExcelUploadForm Mock</div>,
 }));
 
-const mockOnFocusChange = vi.fn();
+vi.mock('@/components/admin/MonthlyDataTable', async () => {
+  const React = await import('react');
+  const { AnalyticsSuburbFilterChips } = await import('@/components/admin/AnalyticsSuburbFilterChips');
+  const { ANALYTICS_DISTRICTS } = await import('@/lib/analytics-districts');
 
-vi.mock('@/components/admin/MonthlyDataTable', () => ({
-  default: ({ onFocusChange, availableSuburbs, activeFocusSuburb }: any) => {
-    mockOnFocusChange.mockImplementation(onFocusChange);
-    return (
+  return {
+    default: ({
+      onFocusChange,
+      availableSuburbs,
+      activeFocusSuburb,
+      suburbLevels,
+    }: {
+      onFocusChange: (suburb: string) => void;
+      availableSuburbs: string[];
+      activeFocusSuburb: string;
+      suburbLevels: ReadonlyMap<string, { label: 'L1' | 'L2' | 'L3' | 'Paused'; color: string; borderColor: string }>;
+    }) => (
       <div data-testid="monthly-data-table">
-        {availableSuburbs.map((s: string) => {
-          const active = activeFocusSuburb === s;
-          const color = '#2563EB';
-          return (
+        <AnalyticsSuburbFilterChips
+          suburbs={availableSuburbs}
+          selectedSuburbs={[activeFocusSuburb]}
+          suburbLevels={suburbLevels}
+          onSelect={onFocusChange}
+          testId="analysis-suburb-filters"
+          buttonTestIdPrefix="ad-btn"
+        >
+          {ANALYTICS_DISTRICTS.map((district) => (
             <button
-              key={s}
-              onClick={() => onFocusChange(s)}
-              data-testid={`ad-btn-${s}`}
-              className={active ? 'text-white shadow-sm' : 'text-gray-600'}
-              style={active ? { backgroundColor: color, borderColor: color } : undefined}
+              key={district.name}
+              type="button"
+              data-testid={`ad-btn-${district.name === 'North Shore City' ? 'north-shore' : 'auckland-region'}`}
+              onClick={() => onFocusChange(district.name)}
             >
-              {s}
+              {district.label}
             </button>
-          );
-        })}
-        <button
-          onClick={() => onFocusChange('North Shore City')}
-          data-testid="ad-btn-north-shore"
-          className={activeFocusSuburb === 'North Shore City' ? 'text-white shadow-sm' : 'text-gray-600'}
-        >
-          North Shore {activeFocusSuburb === 'North Shore City' ? '✓' : ''}
-        </button>
-        <button
-          onClick={() => onFocusChange('Auckland Region')}
-          data-testid="ad-btn-auckland-region"
-          className={activeFocusSuburb === 'Auckland Region' ? 'text-white shadow-sm' : 'text-gray-600'}
-        >
-          Auckland Region {activeFocusSuburb === 'Auckland Region' ? '✓' : ''}
-        </button>
+          ))}
+        </AnalyticsSuburbFilterChips>
       </div>
-    );
-  },
+    ),
+  };
+});
+
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({
+    suburbLevels: new Map([
+      ['takapuna', { label: 'Paused', color: '#b91c1c', borderColor: '#ef4444' }],
+    ]),
+    error: null,
+  }),
 }));
 
 beforeEach(() => {
@@ -140,6 +151,43 @@ describe('Analytics Page — suburb sync between sections', () => {
     });
   });
 
+  it('uses the shared suburb order in both sections and keeps district buttons last', async () => {
+    const AnalyticsPage = (await import('../../../app/admin/analytics/page')).default;
+    const qc = createQueryClient();
+    render(
+      <QueryClientProvider client={qc}>
+        <AnalyticsPage />
+      </QueryClientProvider>
+    );
+
+    const expectedOrder = [...SUBURB_PRIORITY_ORDER, 'North Shore', 'Auckland Region'];
+    const visibleByDefault = expectedOrder.filter((suburb) => suburb !== 'Takapuna');
+    const buttonLabels = (container: HTMLElement) =>
+      within(container)
+        .getAllByRole('button')
+        .map((button) => (button.textContent ?? '').replace(/\s+(?:L[1-3]|Paused)\b/g, '').replace('✓', '').trim());
+
+    await waitFor(() => {
+      expect(buttonLabels(screen.getByTestId('analysis-suburb-filters'))).toEqual(visibleByDefault);
+      expect(buttonLabels(screen.getByTestId('reinz-suburb-filters'))).toEqual(visibleByDefault);
+      expect(within(screen.getByTestId('analysis-suburb-filters')).getByRole('checkbox', { name: 'Hide Paused' }))
+        .toHaveProperty('checked', true);
+      expect(within(screen.getByTestId('reinz-suburb-filters')).getByRole('checkbox', { name: 'Hide Paused' }))
+        .toHaveProperty('checked', true);
+    });
+
+    fireEvent.click(within(screen.getByTestId('analysis-suburb-filters')).getByRole('checkbox', { name: 'Hide Paused' }));
+    await waitFor(() => {
+      expect(buttonLabels(screen.getByTestId('analysis-suburb-filters'))).toEqual(expectedOrder);
+      expect(buttonLabels(screen.getByTestId('reinz-suburb-filters'))).toEqual(visibleByDefault);
+    });
+
+    fireEvent.click(within(screen.getByTestId('reinz-suburb-filters')).getByRole('checkbox', { name: 'Hide Paused' }));
+    await waitFor(() => {
+      expect(buttonLabels(screen.getByTestId('reinz-suburb-filters'))).toEqual(expectedOrder);
+    });
+  });
+
   it('click suburb in Analysis Data replaces REINZ selection (not append)', async () => {
     const AnalyticsPage = (await import('../../../app/admin/analytics/page')).default;
     const qc = createQueryClient();
@@ -159,7 +207,7 @@ describe('Analytics Page — suburb sync between sections', () => {
 
     // All REINZ buttons for 'Oteha' should show active class initially
     const initialReinzOteha = reinzOteha[0];
-    expect(initialReinzOteha.className).toContain('text-white');
+    expect((initialReinzOteha as HTMLButtonElement).style.color).toBe('rgb(255, 255, 255)');
 
     // Click 'Albany' in Analysis Data
     const adAlbany = screen.getByTestId('ad-btn-Albany');
@@ -169,11 +217,11 @@ describe('Analytics Page — suburb sync between sections', () => {
       // REINZ 'Oteha' should no longer be active (was replaced, not appended)
       const reinzButtons = screen.getAllByText('Oteha');
       const reinzOtehaAfter = reinzButtons[0];
-      expect(reinzOtehaAfter.className).toContain('text-gray-600');
+      expect((reinzOtehaAfter as HTMLButtonElement).style.color).toBe('rgb(75, 85, 99)');
 
       // REINZ 'Albany' should now be active
       const reinzAlbany = screen.getAllByText('Albany');
-      expect(reinzAlbany[0].className).toContain('text-white');
+      expect((reinzAlbany[0] as HTMLButtonElement).style.color).toBe('rgb(255, 255, 255)');
     });
   });
 
@@ -217,10 +265,10 @@ describe('Analytics Page — suburb sync between sections', () => {
     await waitFor(() => {
       // All suburb buttons in REINZ should now be inactive
       const reinzOteha = screen.getAllByText('Oteha');
-      expect(reinzOteha[0].className).toContain('text-gray-600');
+      expect((reinzOteha[0] as HTMLButtonElement).style.color).toBe('rgb(75, 85, 99)');
 
       const reinzAlbany = screen.getAllByText('Albany');
-      expect(reinzAlbany[0].className).toContain('text-gray-600');
+      expect((reinzAlbany[0] as HTMLButtonElement).style.color).toBe('rgb(75, 85, 99)');
     });
   });
 

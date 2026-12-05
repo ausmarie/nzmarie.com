@@ -6,15 +6,10 @@ import { aggregateToQuarterly } from '@/lib/quarterly-aggregator';
 import AnalyticsRangeSelector from './AnalyticsRangeSelector';
 import { DEFAULT_ANALYTICS_RANGE, type AnalyticsRange } from '@/lib/analytics-range';
 import { ANALYTICS_DISTRICTS } from '@/lib/analytics-districts';
+import { AnalyticsSuburbFilterChips } from './AnalyticsSuburbFilterChips';
+import type { SuburbLevelDisplay } from '@/lib/suburb-level-display';
 
-const SUBURB_COLORS = [
-  '#2563EB', '#DC2626', '#16A34A', '#D97706', '#8B5CF6',
-  '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#84CC16',
-];
-
-function getSuburbColor(index: number): string {
-  return SUBURB_COLORS[index % SUBURB_COLORS.length];
-}
+const EMPTY_SUBURB_LEVELS: ReadonlyMap<string, SuburbLevelDisplay> = new Map();
 
 function formatPrice(value: number | null | undefined): string {
   if (value == null) return 'N/A';
@@ -149,6 +144,7 @@ interface Props {
   onModeChange: (mode: 'monthly' | 'quarterly') => void;
   activeFocusSuburb: string;
   availableSuburbs: string[];
+  suburbLevels?: ReadonlyMap<string, SuburbLevelDisplay>;
   onFocusChange: (suburb: string) => void;
   range?: AnalyticsRange;
   onRangeChange?: (range: AnalyticsRange) => void;
@@ -160,6 +156,7 @@ export default function MonthlyDataTable({
   onModeChange,
   activeFocusSuburb,
   availableSuburbs,
+  suburbLevels = EMPTY_SUBURB_LEVELS,
   onFocusChange,
   range = DEFAULT_ANALYTICS_RANGE,
   onRangeChange,
@@ -233,42 +230,34 @@ export default function MonthlyDataTable({
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
       {header}
 
-      <div className="flex flex-wrap gap-2 mb-4">
-        {availableSuburbs.map((s) => {
-          const active = activeFocusSuburb === s;
-          const color = getSuburbColor(availableSuburbs.indexOf(s));
-          return (
-            <button
-              key={s}
-              onClick={() => onFocusChange(s)}
-              className={`text-sm font-medium rounded-full px-3 py-1.5 border transition-all ${
-                active
-                  ? 'text-white shadow-sm'
-                  : 'text-gray-600 border-gray-300 hover:border-gray-400 bg-white'
-              }`}
-              style={active ? { backgroundColor: color, borderColor: color } : undefined}
-            >
-              {s}
-            </button>
-          );
-        })}
-        {ANALYTICS_DISTRICTS.map((district) => {
-          const active = activeFocusSuburb === district.name;
-          return (
-            <button
-              key={district.name}
-              data-testid={`analysis-district-${district.name}`}
-              onClick={() => onFocusChange(district.name)}
-              className={`text-sm font-medium rounded-full px-3 py-1.5 border transition-all ${
-                active
-                  ? 'bg-[#94A3B8] text-white border-[#94A3B8] shadow-sm'
-                  : 'text-gray-500 border-gray-300 hover:border-gray-400 bg-white'
-              }`}
-            >
-              {district.label} {active ? '✓' : ''}
-            </button>
-          );
-        })}
+      <div className="mb-4">
+        <AnalyticsSuburbFilterChips
+          suburbs={availableSuburbs}
+          selectedSuburbs={[activeFocusSuburb]}
+          suburbLevels={suburbLevels}
+          onSelect={onFocusChange}
+          testId="analysis-suburb-filters"
+          buttonTestIdPrefix="analysis-suburb"
+        >
+          {ANALYTICS_DISTRICTS.map((district) => {
+            const active = activeFocusSuburb === district.name;
+            return (
+              <button
+                key={district.name}
+                type="button"
+                data-testid={`analysis-district-${district.name}`}
+                onClick={() => onFocusChange(district.name)}
+                className={`text-sm font-medium rounded-full px-3 py-1.5 border transition-all ${
+                  active
+                    ? 'bg-[#94A3B8] text-white border-[#94A3B8] shadow-sm'
+                    : 'text-gray-500 border-gray-300 hover:border-gray-400 bg-white'
+                }`}
+              >
+                {district.label} {active ? '✓' : ''}
+              </button>
+            );
+          })}
+        </AnalyticsSuburbFilterChips>
       </div>
 
       {noDetail && (

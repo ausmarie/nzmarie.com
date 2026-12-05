@@ -89,6 +89,31 @@ describe('report documents overview — lead report separation', () => {
     expect(body.suburbs[0].reports).toEqual([]);
   });
 
+  it('returns suburbs in the configured order after Takapuna', async () => {
+    const expectedOrder = [
+      'Takapuna',
+      'Hauraki',
+      'Belmont',
+      'Bayswater',
+      'Narrow Neck',
+      'Devonport',
+      'Stanley Point',
+      'Birkenhead',
+      'Chatswood',
+      'Northcote Point',
+      'Northcote',
+    ];
+    mocks.query.mockResolvedValueOnce({
+      rows: [...expectedOrder].reverse().map((suburb_name, index) =>
+        makeRow({ suburb_id: `s${index}`, suburb_name })
+      ),
+    });
+
+    const body = await (await GET()).json();
+
+    expect(body.suburbs.map((suburb: { name: string }) => suburb.name)).toEqual(expectedOrder);
+  });
+
   it('returns 403 without querying when the user is not an admin', async () => {
     mocks.isAdmin.mockReturnValue(false);
 

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { SkeletonAnalytics } from '@/components/admin/Skeleton';
 import MarketTrendsChart from '@/components/admin/MarketTrendsChart';
 import ExcelUploadForm from '@/components/admin/ExcelUploadForm';
+import { AnalyticsSuburbFilterChips } from '@/components/admin/AnalyticsSuburbFilterChips';
 import MonthlyDataTable from '@/components/admin/MonthlyDataTable';
 import AnalyticsRangeSelector from '@/components/admin/AnalyticsRangeSelector';
 import ScanTrendsChart from '@/components/admin/ScanTrendsChart';
@@ -15,6 +16,7 @@ import { isSuperAdmin } from '@/lib/permissions';
 import { ANALYTICS_DISTRICTS, isAnalyticsDistrict } from '@/lib/analytics-districts';
 import type { MonthlyDataPoint } from '@/lib/market-data-aggregator';
 import { sortSuburbs, SUBURB_PRIORITY_ORDER } from '@/lib/suburb-order';
+import { useSuburbLevels } from '@/hooks/useSuburbLevels';
 import {
   ANALYTICS_ALL_DATA_FROM,
   ANALYTICS_ALL_DATA_TO,
@@ -85,6 +87,7 @@ function getSuburbColor(index: number): string {
 export default function AnalyticsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { suburbLevels, error: suburbLevelsError } = useSuburbLevels();
 
   const [stats, setStats] = useState({
     totalCost: 0, totalRevenue: 0, totalMailed: 0, totalDownloads: 0,
@@ -534,6 +537,11 @@ export default function AnalyticsPage() {
       />
 
       {/* Market Data Table */}
+      {suburbLevelsError && (
+        <p role="alert" className="mb-3 text-sm text-red-700">
+          Unable to load suburb levels: {suburbLevelsError}
+        </p>
+      )}
       <MonthlyDataTable
         monthlyData={tableMonthlyData}
         dataMode={tableDataMode}
@@ -542,6 +550,7 @@ export default function AnalyticsPage() {
         onRangeChange={setTableRange}
         activeFocusSuburb={activeFocusSuburb}
         availableSuburbs={availableSuburbs}
+        suburbLevels={suburbLevels}
         onFocusChange={(suburb) => {
           handleAnalysisFocusChange(suburb);
         }}
@@ -570,25 +579,14 @@ export default function AnalyticsPage() {
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {availableSuburbs.map((s, i) => {
-            const active = selectedSuburbs.includes(s);
-            const color = getSuburbColor(i);
-            return (
-              <button
-                key={s}
-                onClick={() => toggleSuburb(s)}
-                className={`text-sm font-medium rounded-full px-3 py-1.5 border transition-all ${
-                  active
-                    ? 'text-white shadow-sm'
-                    : 'text-gray-600 border-gray-300 hover:border-gray-400 bg-white'
-                }`}
-                style={active ? { backgroundColor: color, borderColor: color } : undefined}
-              >
-                {s}
-              </button>
-            );
-          })}
+        <AnalyticsSuburbFilterChips
+          suburbs={availableSuburbs}
+          selectedSuburbs={selectedSuburbs}
+          suburbLevels={suburbLevels}
+          onSelect={toggleSuburb}
+          testId="reinz-suburb-filters"
+          buttonTestIdPrefix="reinz-suburb"
+        >
           {ANALYTICS_DISTRICTS.map((district) => {
             const active = selectedDistricts.includes(district.name);
             const color = district.name === 'Auckland Region' ? '#1E3A8A' : '#94A3B8';
@@ -608,7 +606,7 @@ export default function AnalyticsPage() {
               </button>
             );
           })}
-        </div>
+        </AnalyticsSuburbFilterChips>
         {(() => {
           const activeData = dataMode === 'monthly' ? chartMonthlyData : chartQuarterlyData;
           if (chartNeedsMigration) {

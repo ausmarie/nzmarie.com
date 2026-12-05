@@ -28,16 +28,16 @@ export const SUBURB_PRIORITY_ORDER = [
   'Birkdale',
   'Beach Haven',
   'Takapuna',
-  'Northcote',
-  'Birkenhead',
   'Hauraki',
-  'Chatswood',
-  'Northcote Point',
   'Belmont',
   'Bayswater',
   'Narrow Neck',
   'Devonport',
   'Stanley Point',
+  'Birkenhead',
+  'Chatswood',
+  'Northcote Point',
+  'Northcote',
 ] as const;
 
 export function sortSuburbs(suburbs: string[]): string[] {

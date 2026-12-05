@@ -60,6 +60,26 @@ describe('sortSuburbs', () => {
     expect(SUBURB_PRIORITY_ORDER.indexOf('Devonport')).toBe(SUBURB_PRIORITY_ORDER.indexOf('Narrow Neck') + 1);
   });
 
+  it('orders the requested suburbs after Takapuna', () => {
+    const expected = [
+      'Takapuna',
+      'Hauraki',
+      'Belmont',
+      'Bayswater',
+      'Narrow Neck',
+      'Devonport',
+      'Stanley Point',
+      'Birkenhead',
+      'Chatswood',
+      'Northcote Point',
+      'Northcote',
+    ];
+    const takapunaIndex = SUBURB_PRIORITY_ORDER.indexOf('Takapuna');
+
+    expect(SUBURB_PRIORITY_ORDER.slice(takapunaIndex, takapunaIndex + expected.length)).toEqual(expected);
+    expect(sortSuburbs([...expected].reverse())).toEqual(expected);
+  });
+
   it('places Long Bay immediately after Browns Bay', () => {
     expect(SUBURB_PRIORITY_ORDER.indexOf('Long Bay')).toBe(SUBURB_PRIORITY_ORDER.indexOf('Browns Bay') + 1);
     expect(sortSuburbs(['Albany', 'Long Bay', 'Browns Bay', 'Pinehill'])).toEqual(['Browns Bay', 'Long Bay', 'Pinehill', 'Albany']);
