@@ -19,11 +19,13 @@ vi.mock('@/lib/suburb-analytics', () => ({
 
 const overview = {
   suburbs: [
-    { suburbId: 'empty', suburbName: 'Empty Pool', geoGroup: 'North', metrics: { eligibleUnsent: 0 }, score: { effectiveLevel: 1, dispatchStatus: 'exhausted' } },
-    { suburbId: 'ready', suburbName: 'Ready Pool', geoGroup: 'North', metrics: { eligibleUnsent: 25 }, score: { effectiveLevel: 2, dispatchStatus: 'continue_send' } },
+    { suburbId: 'empty', suburbName: 'Empty Pool', geoGroup: 'North', metrics: { eligibleUnsent: 0 }, evaluation: { pauseSending: false }, score: { effectiveLevel: 1, dispatchStatus: 'exhausted' } },
+    { suburbId: 'ready', suburbName: 'Ready Pool', geoGroup: 'North', metrics: { eligibleUnsent: 25 }, evaluation: { pauseSending: false }, score: { effectiveLevel: 2, dispatchStatus: 'continue_send' } },
+    { suburbId: 'manually-paused', suburbName: 'Manually Paused', geoGroup: 'North', metrics: { eligibleUnsent: 0 }, evaluation: { pauseSending: true }, score: { effectiveLevel: 2, dispatchStatus: 'exhausted' } },
+    { suburbId: 'first-pass-completed', suburbName: 'First Pass Completed', geoGroup: 'North', metrics: { eligibleUnsent: 25 }, evaluation: { pauseSending: false }, score: { effectiveLevel: 3, dispatchStatus: 'continue_send' } },
   ],
-  summary: { totalSuburbs: 2 },
-  totalUnfiltered: 2,
+  summary: { totalSuburbs: 4 },
+  totalUnfiltered: 4,
 };
 
 function mockAuth() {
@@ -44,7 +46,12 @@ describe('GET /api/admin/suburbs', () => {
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual(['empty', 'ready']);
+    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual([
+      'empty',
+      'ready',
+      'manually-paused',
+      'first-pass-completed',
+    ]);
   });
 
   it('hides zero-unsent suburbs when the filter is enabled', async () => {
@@ -55,7 +62,25 @@ describe('GET /api/admin/suburbs', () => {
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual(['ready']);
+    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual([
+      'ready',
+      'first-pass-completed',
+    ]);
+  });
+
+  it('hides manually paused suburbs even when their dispatch status is exhausted', async () => {
+    mockAuth();
+    const response = await GET(
+      new Request('http://localhost:3000/api/admin/suburbs?hidePaused=true')
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.suburbs.map((item: { suburbId: string }) => item.suburbId)).toEqual([
+      'empty',
+      'ready',
+      'first-pass-completed',
+    ]);
   });
 });
 

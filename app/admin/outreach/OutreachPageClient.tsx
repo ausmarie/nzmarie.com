@@ -30,6 +30,8 @@ import { SUBURB_PRIORITY_ORDER } from '@/lib/suburb-order';
 import { openGoogleMaps, buildPropertyAddress } from '@/lib/clipboard';
 import { parsePeriodParts, periodLabel, periodSortValue } from '@/lib/report-period';
 import { getOutreachPageSize } from '@/lib/outreach-pagination';
+import { SuburbFilterButtons } from '@/components/admin/SuburbFilterButtons';
+import { useSuburbLevels } from '@/hooks/useSuburbLevels';
 
 interface OutreachProperty {
   id: string;
@@ -231,6 +233,7 @@ function PropertyHistoryView({ raw }: { raw: string }) {
 
 export default function OutreachPage() {
   const { data: session, status } = useSession();
+  const { suburbLevels, error: suburbLevelsError } = useSuburbLevels();
 
   const [activeTab, setActiveTab] = useState<'liked' | 'pending' | 'sent'>('liked');
   const [items, setItems] = useState<OutreachProperty[]>([]);
@@ -2407,46 +2410,21 @@ export default function OutreachPage() {
             <label style={{ display: "block", fontSize: "0.875rem", fontWeight: "500", color: "#4a5568", marginBottom: "10px" }}>
               Quick Filter by Suburb
             </label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
-              {SUBURB_PRIORITY_ORDER.filter((s) => !likedStreetModeApplied || suburbFilter === s || reportSuburbFilter === s).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => {
-                    if (suburbFilter === s && !reportSuburbFilter) return;
-                    clearStreetFocus();
-                    setAddressInput('');
-                    setReportSuburbFilter('');
-                    setSuburbFilter(s);
-                  }}
-                  style={{
-                    padding: '10px 18px',
-                    backgroundColor: suburbFilter === s ? '#3b82f6' : 'white',
-                    color: suburbFilter === s ? 'white' : '#4a5568',
-                    border: suburbFilter === s ? '2px solid #3b82f6' : '2px solid #e2e8f0',
-                    borderRadius: '12px',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    fontWeight: suburbFilter === s ? '600' : '500',
-                    transition: 'all 0.2s ease',
-                    boxShadow: suburbFilter === s ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (suburbFilter !== s) {
-                      e.currentTarget.style.backgroundColor = '#f3f4f6';
-                      e.currentTarget.style.borderColor = '#9ca3af';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (suburbFilter !== s) {
-                      e.currentTarget.style.backgroundColor = 'white';
-                      e.currentTarget.style.borderColor = '#e2e8f0';
-                    }
-                  }}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            {suburbLevelsError && <p role="alert" style={{ color: '#b91c1c', marginBottom: '8px' }}>{suburbLevelsError}</p>}
+            <SuburbFilterButtons
+              suburbs={SUBURB_PRIORITY_ORDER.filter(
+                (suburb) => !likedStreetModeApplied || suburbFilter === suburb || reportSuburbFilter === suburb
+              )}
+              selectedSuburb={suburbFilter}
+              suburbLevels={suburbLevels}
+              onSelect={(suburb) => {
+                if (suburbFilter === suburb && !reportSuburbFilter) return;
+                clearStreetFocus();
+                setAddressInput('');
+                setReportSuburbFilter('');
+                setSuburbFilter(suburb);
+              }}
+            />
           </div>
         )}
 

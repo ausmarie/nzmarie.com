@@ -5,6 +5,17 @@ import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testi
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import OutreachPage from '../../../app/admin/outreach/page';
 
+function getOutreachSelectionCheckboxes() {
+  const hidePausedCheckbox = screen.queryByRole('checkbox', { name: 'Hide Paused' });
+  return screen
+    .getAllByRole('checkbox')
+    .filter((checkbox) => checkbox !== hidePausedCheckbox && !checkbox.closest('button'));
+}
+
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({ suburbLevels: new Map(), error: null }),
+}));
+
 const mockPush = vi.fn();
 let mockSession: { data: { user: { email: string } } | null; status: 'authenticated' | 'loading' | 'unauthenticated' } = {
   data: { user: { email: 'nzlouis.com@gmail.com' } },
@@ -322,12 +333,12 @@ describe('Outreach page', () => {
     // one go races with the list re-render under load, which used to leave the
     // selection empty and fail intermittently.
     const tickAllCards = async () => {
-      const total = (await screen.findAllByRole('checkbox')).length;
+      const total = getOutreachSelectionCheckboxes().length;
       for (let i = 0; i < total; i++) {
-        const boxes = await screen.findAllByRole('checkbox');
+        const boxes = getOutreachSelectionCheckboxes();
         if (!(boxes[i] as HTMLInputElement).checked) fireEvent.click(boxes[i]);
         await waitFor(() => {
-          const refreshed = screen.getAllByRole('checkbox') as HTMLInputElement[];
+          const refreshed = getOutreachSelectionCheckboxes() as HTMLInputElement[];
           expect(refreshed.filter((checkbox) => checkbox.checked)).toHaveLength(i + 1);
         }, { timeout: 10000 });
       }
@@ -2684,7 +2695,7 @@ describe('Outreach page - scroll to top after actions', () => {
       expect(screen.getByText('1 Main St')).toBeTruthy();
     }, { timeout: 3000 });
 
-    const checkboxes = screen.getAllByRole('checkbox');
+    const checkboxes = getOutreachSelectionCheckboxes();
     checkboxes.forEach((cb) => fireEvent.click(cb));
 
     const pendingBtn = screen.getByRole('button', { name: /Mark as Pending/i });
@@ -2705,7 +2716,7 @@ describe('Outreach page - scroll to top after actions', () => {
       expect(screen.getByText('1 Main St')).toBeTruthy();
     }, { timeout: 3000 });
 
-    const checkbox = screen.getAllByRole('checkbox')[0];
+    const checkbox = getOutreachSelectionCheckboxes()[0];
     fireEvent.click(checkbox);
 
     const deleteBtn = screen.getAllByRole('button', { name: /Delete/i })[0];
@@ -2809,7 +2820,7 @@ describe('Outreach page - Return to Pending actions', () => {
       expect(screen.getByText('1 Main St')).toBeTruthy();
     }, { timeout: 3000 });
 
-    const checkboxes = screen.getAllByRole('checkbox');
+    const checkboxes = getOutreachSelectionCheckboxes();
     checkboxes.forEach((cb) => fireEvent.click(cb));
 
     const returnToPendingBtn = screen.getByRole('button', { name: /Return to Pending/i });
@@ -2853,14 +2864,14 @@ describe('Outreach page - Return to Pending actions', () => {
     await waitFor(() => {
       expect(screen.getByText('1 Sent Main St')).toBeTruthy();
       expect(screen.getByText('2 Sent Oak Ave')).toBeTruthy();
-      expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+      expect(getOutreachSelectionCheckboxes()).toHaveLength(2);
     }, { timeout: 3000 });
     fireEvent.click(screen.getByRole('button', { name: /2026-Q3/ }));
 
-    const checkboxes = screen.getAllByRole('checkbox');
+    const checkboxes = getOutreachSelectionCheckboxes();
     checkboxes.forEach((cb) => fireEvent.click(cb));
     await waitFor(() => {
-      expect(screen.getAllByRole('checkbox').every((cb) => (cb as HTMLInputElement).checked)).toBe(true);
+      expect(getOutreachSelectionCheckboxes().every((cb) => (cb as HTMLInputElement).checked)).toBe(true);
     }, { timeout: 3000 });
 
     const returnToPendingBtn = screen.getByRole('button', { name: /Return to Pending/i });
@@ -2903,7 +2914,7 @@ describe('Outreach page - Return to Pending actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sent ✓' }));
     await waitFor(() => expect(screen.getByText('1 Sent Main St')).toBeTruthy(), { timeout: 3000 });
 
-    screen.getAllByRole('checkbox').forEach((checkbox) => fireEvent.click(checkbox));
+    getOutreachSelectionCheckboxes().forEach((checkbox) => fireEvent.click(checkbox));
     fireEvent.click(screen.getByRole('button', { name: /Return to Pending/i }));
 
     await waitFor(() => {
@@ -2941,7 +2952,7 @@ describe('Outreach page - Return to Pending actions', () => {
     }, { timeout: 3000 });
     fireEvent.click(screen.getByRole('button', { name: /2026-10/ }));
 
-    screen.getAllByRole('checkbox').forEach((checkbox) => fireEvent.click(checkbox));
+    getOutreachSelectionCheckboxes().forEach((checkbox) => fireEvent.click(checkbox));
     fireEvent.click(screen.getByRole('button', { name: /Return to Pending/i }));
 
     await waitFor(() => {
@@ -3009,7 +3020,7 @@ describe('Outreach page - Return to Pending actions', () => {
       expect(screen.getByText('1 Sent Main St')).toBeTruthy();
       expect(screen.getByText('2 Sent Oak Ave')).toBeTruthy();
     }, { timeout: 3000 });
-    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(getOutreachSelectionCheckboxes()[0]);
     fireEvent.click(screen.getByRole('button', { name: /Return to Pending/i }));
 
     await waitFor(() => expect(resolveStatusRequest).toBeTypeOf('function'));
@@ -3065,7 +3076,7 @@ describe('Outreach page - Return to Pending actions', () => {
     await waitFor(() => expect(screen.getByText('1 Main St')).toBeTruthy(), { timeout: 3000 });
     fireEvent.click(screen.getByRole('button', { name: '✓ Sent' }));
     await waitFor(() => expect(screen.getByText('1 Sent Main St')).toBeTruthy(), { timeout: 3000 });
-    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(getOutreachSelectionCheckboxes()[0]);
     fireEvent.click(screen.getByRole('button', { name: /Return to Pending/i }));
 
     await waitFor(() => expect(resolveStatusRequest).toBeTypeOf('function'));
@@ -3095,7 +3106,7 @@ describe('Outreach page - Return to Pending actions', () => {
       expect(screen.getByText('2 Sent Oak Ave')).toBeTruthy();
     }, { timeout: 3000 });
 
-    const checkboxes = screen.getAllByRole('checkbox');
+    const checkboxes = getOutreachSelectionCheckboxes();
     checkboxes.forEach((cb) => fireEvent.click(cb));
 
     fireEvent.click(screen.getByRole('button', { name: /Return to Pending/i }));

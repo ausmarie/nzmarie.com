@@ -27,7 +27,7 @@ import {
 import { parseSuburbAiOutreachBrief, type SuburbAiOutreachBrief } from './suburb-ai';
 import { normalizeIncome, normalizePropertyValue } from './suburb-money';
 
-export const SUBURB_SCORE_VERSION = 'v2.2';
+export const SUBURB_SCORE_VERSION = 'v2.3';
 
 export interface SuburbOverviewSummary {
   totalSuburbs: number;
@@ -316,7 +316,7 @@ export function buildOverviewSummary(items: ScoredSuburbRecord[]): SuburbOvervie
     else if (item.score.effectiveLevel === 2) summary.level2Count += 1;
     else summary.level3Count += 1;
 
-    if (item.score.dispatchStatus === 'paused_after_first_pass') summary.pausedCount += 1;
+    if (item.score.dispatchStatus === 'paused_manually') summary.pausedCount += 1;
     if (item.score.dispatchStatus === 'first_pass_pending') summary.firstPassPendingCount += 1;
 
     summary.totalEligibleUnsent += item.metrics.eligibleUnsent;

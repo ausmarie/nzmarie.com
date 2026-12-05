@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       if (levelFilter === '2' && item.score.effectiveLevel !== 2) return false;
       if (levelFilter === '3' && item.score.effectiveLevel !== 3) return false;
       if (geoGroupFilter !== 'all' && item.geoGroup !== geoGroupFilter) return false;
-      if (hidePaused && item.score.dispatchStatus === 'paused_after_first_pass') return false;
+      if (hidePaused && item.evaluation.pauseSending) return false;
       if (hideZeroUnsent && item.metrics.eligibleUnsent <= 0) return false;
       if (
         search &&

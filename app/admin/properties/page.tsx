@@ -21,7 +21,9 @@ import type { StreetProgressEntry } from "@/lib/street-progress";
 import { getFixedImageUrl } from "@/lib/google-maps";
 import { PropertyHistoryView } from "@/components/admin/PropertyHistoryView";
 import { PropertyWorkspaceTabs } from "@/components/admin/PropertyWorkspaceTabs";
+import { SuburbFilterButtons } from "@/components/admin/SuburbFilterButtons";
 import { openGoogleMaps, buildPropertyAddress } from "@/lib/clipboard";
+import { useSuburbLevels } from "@/hooks/useSuburbLevels";
 
 const CARD_PAGE_SIZE = 9;
 const LIST_PAGE_SIZE = 18;
@@ -886,6 +888,7 @@ export default function PropertiesPage() {
   const { status } = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { suburbLevels, error: suburbLevelsError } = useSuburbLevels();
   const lastPropertyElementRef = useRef<HTMLDivElement>(null);
   // Caches the last known valid total so that during a Classic Pages transition
   // (page change or viewMode switch) where classicData briefly holds stale/0
@@ -2133,54 +2136,21 @@ export default function PropertiesPage() {
           <label style={{ display: "block", fontSize: "0.875rem", fontWeight: "500", color: "#4a5568", marginBottom: "10px" }}>
             Quick Filter by Suburb
           </label>
-          <div style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "10px",
-            alignItems: "center"
-          }}>
-            {SUBURB_PRIORITY_ORDER.filter((s) => !streetModeApplied || s === filters.suburb).map((suburb) => (
-              <button
-                key={suburb}
-                onClick={() => {
-                  if (filters.suburb === suburb) return;
-                  setAddressInput('');
-                  setFilters(prev => ({
-                    ...prev,
-                    search: '',
-                    suburb,
-                  }));
-                }}
-                style={{
-                  padding: '10px 18px',
-                  backgroundColor: filters.suburb === suburb ? '#3b82f6' : 'white',
-                  color: filters.suburb === suburb ? 'white' : '#4a5568',
-                  border: filters.suburb === suburb ? '2px solid #3b82f6' : '2px solid #e2e8f0',
-                  borderRadius: '12px',
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  fontWeight: filters.suburb === suburb ? '600' : '500',
-                  transition: 'all 0.2s ease',
-                  boxShadow: filters.suburb === suburb ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
-                  position: 'relative',
-                }}
-                onMouseEnter={(e) => {
-                  if (filters.suburb !== suburb) {
-                    e.currentTarget.style.backgroundColor = '#f3f4f6';
-                    e.currentTarget.style.borderColor = '#9ca3af';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (filters.suburb !== suburb) {
-                    e.currentTarget.style.backgroundColor = 'white';
-                    e.currentTarget.style.borderColor = '#e2e8f0';
-                  }
-                }}
-              >
-                {suburb}
-              </button>
-            ))}
-          </div>
+          {suburbLevelsError && <p role="alert" style={{ color: '#b91c1c', marginBottom: '8px' }}>{suburbLevelsError}</p>}
+          <SuburbFilterButtons
+            suburbs={SUBURB_PRIORITY_ORDER.filter((suburb) => !streetModeApplied || suburb === filters.suburb)}
+            selectedSuburb={filters.suburb}
+            suburbLevels={suburbLevels}
+            onSelect={(suburb) => {
+              if (filters.suburb === suburb) return;
+              setAddressInput('');
+              setFilters((prev) => ({
+                ...prev,
+                search: '',
+                suburb,
+              }));
+            }}
+          />
         </div>
 
         {/* Filter by Street */}

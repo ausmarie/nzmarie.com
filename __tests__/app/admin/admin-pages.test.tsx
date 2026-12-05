@@ -4,6 +4,10 @@ import React from 'react';
 import ActivityPage from '../../../app/admin/activity/page';
 import OutreachPage from '../../../app/admin/outreach/page';
 
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({ suburbLevels: new Map(), error: null }),
+}));
+
 const mockPush = vi.fn();
 let mockSession: { data: { user: { email: string; name?: string } } | null; status: 'authenticated' | 'loading' | 'unauthenticated' } = {
   data: { user: { email: 'nzmarie.com@gmail.com' } },

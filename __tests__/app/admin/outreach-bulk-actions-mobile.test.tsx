@@ -5,6 +5,10 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-li
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import OutreachPage from '../../../app/admin/outreach/page';
 
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({ suburbLevels: new Map(), error: null }),
+}));
+
 const mockPush = vi.fn();
 let mockSession: { data: { user: { email: string } } | null; status: 'authenticated' | 'loading' | 'unauthenticated' } = {
   data: { user: { email: 'nzlouis.com@gmail.com' } },

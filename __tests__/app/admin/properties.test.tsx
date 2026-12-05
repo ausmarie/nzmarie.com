@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import React from 'react';
 
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({ suburbLevels: new Map(), error: null }),
+}));
+
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -684,13 +688,13 @@ describe('Properties Page - Quick Filter by Suburb clears Address Input', () => 
     expect(addressInput.value).toBe('15 Marine Parade');
 
     const northcrossBtn = screen.getByRole('button', { name: 'Northcross' }) as HTMLElement;
-    expect(northcrossBtn.style.backgroundColor).toBe('rgb(59, 130, 246)');
+    expect(northcrossBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
 
     // Re-clicking the active suburb must not clear the selection or the input.
     fireEvent.click(northcrossBtn);
 
     expect(addressInput.value).toBe('15 Marine Parade');
-    expect(northcrossBtn.style.backgroundColor).toBe('rgb(59, 130, 246)');
+    expect(northcrossBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
   });
 
   it('does not toggle off the selected suburb when re-clicked', async () => {
@@ -708,7 +712,7 @@ describe('Properties Page - Quick Filter by Suburb clears Address Input', () => 
     fireEvent.click(albanyBtn);
     // Re-clicking the active suburb keeps it selected and leaves the input alone.
     expect(addressInput.value).toBe('20 Other Road');
-    expect(albanyBtn.style.backgroundColor).toBe('rgb(59, 130, 246)');
+    expect(albanyBtn.style.backgroundColor).toBe('rgb(37, 99, 235)');
   });
 
   it('renders new suburb buttons in the quick filter section', async () => {

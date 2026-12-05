@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import OutreachPage from '../../../app/admin/outreach/page';
 
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({ suburbLevels: new Map(), error: null }),
+}));
+
 const mockSession = {
   data: { user: { email: 'nzlouis.com@gmail.com' } },
   status: 'authenticated' as const,

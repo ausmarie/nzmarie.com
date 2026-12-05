@@ -342,8 +342,34 @@ describe('Suburb V2 Scoring', () => {
     expect(noStock.dispatchStatus).toBe('exhausted');
     expect(recent.sendPriorityScore).toBe(mature.sendPriorityScore);
     expect(mature.sendPriorityScore).toBe(cooldownExpired.sendPriorityScore);
-    expect(manuallyPaused.dispatchStatus).toBe('paused_after_first_pass');
+    expect(manuallyPaused.dispatchStatus).toBe('paused_manually');
     expect(manuallyPaused.sendPriorityScore).toBe(recent.sendPriorityScore);
+  });
+
+  it('lets completed L3 first passes continue in the queue unless manually paused', () => {
+    const now = new Date('2026-11-28T00:00:00.000Z');
+    const lastSentAt = new Date(now.getTime() - 75 * 86_400_000).toISOString();
+    const metrics = makeMetrics({
+      eligibleUnsent: 100,
+      totalSentAllTime: 50,
+      lastSentAt,
+    });
+    const completedFirstPass = scoreRecord(
+      'Forrest Hill',
+      metrics,
+      makeEvaluation({ ...highFundamentals(), manualLevel: 3 })
+    );
+    const manuallyPaused = scoreRecord(
+      'Manual Pause',
+      metrics,
+      makeEvaluation({ ...highFundamentals(), pauseSending: true })
+    );
+
+    expect(completedFirstPass.score.firstPassCompleted).toBe(true);
+    expect(completedFirstPass.score.dispatchStatus).toBe('continue_send');
+    expect(isReadyForNextPass(completedFirstPass, now)).toBe(true);
+    expect(manuallyPaused.score.dispatchStatus).toBe('paused_manually');
+    expect(getDispatchStatusPresentation(manuallyPaused).label).toBe('Paused Manually');
   });
 
   it('Sorts Recommended Rows By Eligibility Then Their Displayed Priority Score', () => {

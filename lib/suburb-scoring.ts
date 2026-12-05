@@ -13,7 +13,7 @@ export type DispatchStatus =
   | 'send_first'
   | 'continue_send'
   | 'first_pass_pending'
-  | 'paused_after_first_pass'
+  | 'paused_manually'
   | 'exhausted';
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
@@ -397,9 +397,9 @@ export function computeSuburbScore(
   let dispatchStatus: DispatchStatus;
   if (metrics.eligibleUnsent <= 0) {
     dispatchStatus = 'exhausted';
-  } else if (evaluation.pauseSending || (effectiveLevel === 3 && firstPassCompleted)) {
-    dispatchStatus = 'paused_after_first_pass';
-  } else if (effectiveLevel === 3) {
+  } else if (evaluation.pauseSending) {
+    dispatchStatus = 'paused_manually';
+  } else if (effectiveLevel === 3 && !firstPassCompleted) {
     dispatchStatus = 'first_pass_pending';
   } else if (effectiveLevel === 1) {
     dispatchStatus = 'send_first';
@@ -427,8 +427,8 @@ export function computeSuburbScore(
   let riskNote: string | null = null;
   if (metrics.eligibleUnsent <= 0) {
     riskNote = 'No Eligible Unsent Addresses';
-  } else if (dispatchStatus === 'paused_after_first_pass') {
-    riskNote = evaluation.pauseSending ? 'Sending Manually Paused' : 'Paused After First Pass';
+  } else if (dispatchStatus === 'paused_manually') {
+    riskNote = 'Sending Manually Paused';
   } else if (dispatchStatus === 'first_pass_pending') {
     riskNote = 'Complete The First Pass Before Further Sends';
   } else if (validSent < 50) {
@@ -467,7 +467,7 @@ const STATUS_QUEUE_ORDER: Record<DispatchStatus, number> = {
   send_first: 1,
   continue_send: 2,
   first_pass_pending: 3,
-  paused_after_first_pass: 4,
+  paused_manually: 4,
   exhausted: 5,
 };
 

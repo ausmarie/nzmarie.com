@@ -38,8 +38,8 @@ export const DISPATCH_STATUS_CONFIG: Record<
     label: 'Finish First Pass',
     className: 'bg-amber-100 text-amber-800 border border-amber-200',
   },
-  paused_after_first_pass: {
-    label: 'Paused (Post-First-Pass)',
+  paused_manually: {
+    label: 'Paused Manually',
     className: 'bg-slate-200 text-slate-700 border border-slate-300',
   },
   exhausted: {

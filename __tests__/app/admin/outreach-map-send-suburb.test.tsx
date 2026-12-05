@@ -5,6 +5,10 @@ import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-libra
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import OutreachPage from '../../../app/admin/outreach/page';
 
+vi.mock('@/hooks/useSuburbLevels', () => ({
+  useSuburbLevels: () => ({ suburbLevels: new Map(), error: null }),
+}));
+
 vi.mock('next-auth/react', () => ({
   useSession: () => ({ data: { user: { email: 'nzlouis.com@gmail.com' } }, status: 'authenticated' }),
 }));

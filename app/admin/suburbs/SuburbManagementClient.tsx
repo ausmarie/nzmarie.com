@@ -588,7 +588,7 @@ export default function SuburbManagementClient() {
   const [level, setLevel] = useState<LevelFilter>('all');
   const [geoGroup, setGeoGroup] = useState('all');
   const [search, setSearch] = useState('');
-  const [hidePaused, setHidePaused] = useState(false);
+  const [hidePaused, setHidePaused] = useState(true);
   const [hideZeroUnsent, setHideZeroUnsent] = useState(false);
   const [hasUnsent, setHasUnsent] = useState(false);
   const [readyForNextPass, setReadyForNextPass] = useState(false);
