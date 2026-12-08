@@ -96,7 +96,8 @@ describe("PropertyListings - 2/21 Birdwood Crescent, Parnell, Auckland", () => {
     render(<PropertyListings lang="en" />);
 
     await waitFor(() => {
-      fireEvent.click(screen.getAllByRole("button", { name: /View Details/i })[0]);
+      const birdwoodCard = screen.getByText("2/21 Birdwood Crescent, Parnell, Auckland").closest(".property-card") as HTMLElement;
+      fireEvent.click(within(birdwoodCard).getByRole("button", { name: /View Details/i }));
     });
 
     await waitFor(() => {

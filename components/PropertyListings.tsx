@@ -68,6 +68,113 @@ function getYouTubeVideoId(videoUrl?: string) {
 
 const properties: Property[] = [
   {
+    id: 7,
+    title: "22 Asbury Crescent, Campbells Bay",
+    price: "POA",
+    location: "22 Asbury Crescent, Campbells Bay",
+    bedrooms: 4,
+    bathrooms: 3,
+    parking: 3,
+    area: "188m²",
+    landArea: "1232m²",
+    propertyType: "Residential",
+    imageUrl: "/img/22 Asbury Crescent, Campbells Bay/First-图片_20261208194953_1309_3.jpg",
+    images: [
+      "/img/22 Asbury Crescent, Campbells Bay/First-图片_20261208194953_1309_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194915_1289_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194916_1290_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194918_1291_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194927_1292_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194928_1293_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194930_1294_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194931_1295_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194933_1296_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194934_1297_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194936_1298_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194938_1299_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194939_1300_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194941_1301_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194942_1302_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194944_1303_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194945_1304_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194947_1305_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194949_1306_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194950_1307_3.jpg",
+      "/img/22 Asbury Crescent, Campbells Bay/图片_20261208194952_1308_3.jpg",
+    ],
+    status: "For Sale",
+    description: "Triple School Zones | Rare 1,232m²",
+    details: `They say they aren't making any more land – and opportunities like this are becoming increasingly rare!
+
+Privately tucked away in a peaceful Campbells Bay cul-de-sac, this exceptional 1,232m² property backs directly onto Centennial Park, offering a lifestyle surrounded by greenery, nature and tranquillity.
+
+Step over the fence and enjoy beautiful bushwalks, running tracks and nature right on your doorstep. Walk to Campbells Bay Beach, the local tennis club or send the children off to school on the walking bus. It's a lifestyle that's hard to beat.
+
+The established gardens are ready for someone with green fingers to bring them back to life. Grow your own vegetables, plant fruit trees or create your own garden retreat. There's plenty of level lawn for children to play, plus a jacuzzi to relax and unwind.
+
+Built in the 1960s, this solid brick and block home has been lovingly maintained and recently updated. Featuring:
+
+4 generous bedrooms and a dedicated study area
+
+3 bathrooms
+
+Beautiful native Tawa timber flooring
+
+Huge light-filled studio/workshop – ideal as a gym, games room or creative space
+
+Abundant dry storage underneath the house
+
+Carport and plenty of off-street parking
+
+Expansive grounds with potential to explore future subdivision (subject to council approval)
+
+The location is equally impressive, with zoning for Campbells Bay Primary, Murrays Bay Intermediate, Westlake Boys and Girls High Schools, and Rangitoto College. Mairangi Bay shops, cafés and public transport are all within easy reach.
+
+Whether you're looking for space for the family, a peaceful lifestyle surrounded by nature, or an opportunity to explore the potential of a substantial landholding, this property deserves your attention.
+
+The owners are relocating overseas, creating a rare opportunity for one lucky buyer.
+
+Opportunities like this don't come around often. Call us today to arrange your private viewing!`,
+    openHomes: [],
+    zh: {
+      price: "价格面议",
+      propertyType: "住宅",
+      description: "三大名校学区 | 罕有的 1,232 平方米土地",
+      details: `人们常说，土地不会再生，而像这样的机会正变得越来越稀有！
+
+这处独特的 1,232 平方米物业静谧地坐落在 Campbells Bay 的一个安静尽头路中，后方直通 Centennial Park，四周绿意盎然，自然与宁静环绕。
+
+跨过围栏，您便可尽享优美的丛林步道、跑步路线和近在咫尺的大自然。步行即可抵达 Campbells Bay 海滩和当地网球俱乐部，也可以让孩子们搭乘步行校车前往学校。这是一种难以超越的生活方式。
+
+成熟的花园正等待园艺爱好者重新焕发活力。种植蔬菜、果树，或打造属于自己的花园休憩角落。宽敞平坦的草坪适合孩子们嬉戏，还有按摩浴缸供您放松身心。
+
+这栋建于 1960 年代的坚固砖木结构住宅一直维护良好，并已进行近期翻新，特色包括：
+
+4 间宽敞卧室及独立书房区域
+
+3 间卫浴
+
+美丽的本土 Tawa 木地板
+
+宽敞明亮的工作室/车间——可作为健身房、游戏室或创意空间
+
+屋下拥有大量干燥储物空间
+
+车棚及充足的屋外停车位
+
+宽阔的土地拥有未来分割开发的潜力（须取得市议会批准）
+
+地理位置同样出色，学区涵盖 Campbells Bay Primary、Murrays Bay Intermediate、Westlake Boys 和 Girls High Schools，以及 Rangitoto College。Mairangi Bay 的商店、咖啡馆和公共交通都近在咫尺。
+
+无论您是为家人寻找宽敞空间、渴望被自然环绕的宁静生活，还是希望探索大面积土地的潜在价值，这处物业都值得您关注。
+
+业主即将移居海外，为幸运的买家创造了难得的机会。
+
+这样的机会不会经常出现。立即致电我们预约私人看房！`,
+      openHomes: [],
+    },
+  },
+  {
     id: 6,
     title: "2/21 Birdwood Crescent, Parnell, Auckland",
     price: "POA",
@@ -404,7 +511,13 @@ export default function PropertyListings({ lang = "en" }: { lang?: Language }) {
         </Flex>
 
         {/* Properties Grid */}
-        <Grid columns={{ initial: "1", md: "2" }} gap="6" justify="center">
+        <Grid
+          columns={{ initial: "1", md: "2" }}
+          gap="6"
+          justify="center"
+          align="stretch"
+          style={{ width: "100%" }}
+        >
           {properties.filter((property) => !property.hidden).map((rawProperty) => {
             const property = localizeProperty(rawProperty, lang);
             return (
@@ -412,6 +525,7 @@ export default function PropertyListings({ lang = "en" }: { lang?: Language }) {
               key={property.id}
               className="property-card"
               style={{
+                width: "100%",
                 overflow: "hidden",
                 backgroundColor: "white",
                 boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",

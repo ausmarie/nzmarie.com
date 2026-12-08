@@ -29,20 +29,39 @@ function getCardTitles(): string[] {
 }
 
 describe("PropertyListings", () => {
-  it("renders 4 property cards with 2/21 Birdwood Crescent first (top-left)", () => {
+  it("renders 5 property cards with 22 Asbury Crescent first (top-left)", () => {
     render(<PropertyListings />);
     const titles = getCardTitles();
-    expect(titles).toHaveLength(4);
-    expect(titles[0]).toBe("2/21 Birdwood Crescent, Parnell, Auckland");
+    expect(titles).toHaveLength(5);
+    expect(titles[0]).toBe("22 Asbury Crescent, Campbells Bay");
+    expect(titles[1]).toBe("2/21 Birdwood Crescent, Parnell, Auckland");
     expect(titles).not.toContain("198 Sievers Grove, Cannons Creek, Porirua");
   });
 
-  it("keeps the existing properties in order after the new card", () => {
+  it("keeps the existing properties in order after 22 Asbury Crescent", () => {
     render(<PropertyListings />);
     const titles = getCardTitles();
-    expect(titles[1]).toBe("1 Wake Road, Coatesville, Rodney");
-    expect(titles[2]).toBe("62 Lord Street, STOKES VALLEY, Lower Hutt City");
-    expect(titles[3]).toBe("1b Arawa Road, Hataitai, Wellington");
+    expect(titles[2]).toBe("1 Wake Road, Coatesville, Rodney");
+    expect(titles[3]).toBe("62 Lord Street, STOKES VALLEY, Lower Hutt City");
+    expect(titles[4]).toBe("1b Arawa Road, Hataitai, Wellington");
+  });
+
+  it("shows 22 Asbury Crescent first with its first image and sale details", () => {
+    render(<PropertyListings />);
+    const card = getCards().find(c =>
+      within(c).getByRole("heading", { level: 3 }).textContent?.includes("22 Asbury Crescent")
+    )!;
+
+    expect(card.style.width).toBe("100%");
+    expect(within(card).getByAltText("22 Asbury Crescent, Campbells Bay").getAttribute("src")).toContain(
+      "First-图片_20261208194953_1309_3.jpg"
+    );
+    expect(within(card).getByText("Triple School Zones | Rare 1,232m²")).toBeTruthy();
+    expect(within(card).getByText("4 Bedrooms")).toBeTruthy();
+    expect(within(card).getByText("3 Bathrooms")).toBeTruthy();
+    expect(within(card).getByText("3 Parking")).toBeTruthy();
+    expect(within(card).getByText("Floor Area 188m²")).toBeTruthy();
+    expect(within(card).getByText("Land Area 1232m²")).toBeTruthy();
   });
 
   it("uses the updated section heading", () => {
@@ -52,7 +71,10 @@ describe("PropertyListings", () => {
 
   it("shows 10 distinct Birdwood gallery images", () => {
     render(<PropertyListings />);
-    fireEvent.click(within(getCards()[0]).getByRole("button", { name: /View Details/i }));
+    const birdwoodCard = getCards().find((card) =>
+      within(card).getByRole("heading", { level: 3 }).textContent?.includes("2/21 Birdwood")
+    )!;
+    fireEvent.click(within(birdwoodCard).getByRole("button", { name: /View Details/i }));
 
     const modal = within(
       screen.getByRole("heading", {
@@ -81,7 +103,7 @@ describe("PropertyListings", () => {
 
   it("shows Sold badge on 1b Arawa Road card", () => {
     render(<PropertyListings />);
-    const card = getCards()[2];
+    const card = getCards().find(c => within(c).getByRole("heading", { level: 3 }).textContent?.includes("1b Arawa Road"))!;
     expect(within(card).getAllByText("Sold").length).toBeGreaterThan(0);
   });
 
@@ -198,17 +220,33 @@ describe("PropertyListings zh (/cn)", () => {
     const titles = getZhCards().map(
       (card) => within(card).getAllByRole("heading", { level: 3 })[0].textContent?.trim() ?? ""
     );
-    expect(titles[0]).toBe("2/21 Birdwood Crescent, Parnell, Auckland");
-    expect(titles[1]).toBe("1 Wake Road, Coatesville, Rodney");
-    expect(titles[2]).toBe("62 Lord Street, STOKES VALLEY, Lower Hutt City");
-    expect(titles[3]).toBe("1b Arawa Road, Hataitai, Wellington");
-    expect(titles).toHaveLength(4);
+    expect(titles[0]).toBe("22 Asbury Crescent, Campbells Bay");
+    expect(titles[1]).toBe("2/21 Birdwood Crescent, Parnell, Auckland");
+    expect(titles[2]).toBe("1 Wake Road, Coatesville, Rodney");
+    expect(titles[3]).toBe("62 Lord Street, STOKES VALLEY, Lower Hutt City");
+    expect(titles[4]).toBe("1b Arawa Road, Hataitai, Wellington");
+    expect(titles).toHaveLength(5);
     expect(titles).not.toContain("198 Sievers Grove, Cannons Creek, Porirua");
   });
 
   it("uses the translated section heading", () => {
     render(<PropertyListings lang="zh" />);
     expect(screen.getByRole("heading", { level: 2, name: "精选成交与在售房源" })).toBeTruthy();
+  });
+
+  it("shows the translated 22 Asbury Crescent card data", () => {
+    render(<PropertyListings lang="zh" />);
+    const card = getZhCards().find(c =>
+      within(c).getByRole("heading", { level: 3 }).textContent?.includes("22 Asbury Crescent")
+    )!;
+
+    expect(card.style.width).toBe("100%");
+    expect(within(card).getByText("4 卧室")).toBeTruthy();
+    expect(within(card).getByText("3 卫浴")).toBeTruthy();
+    expect(within(card).getByText("3 车位")).toBeTruthy();
+    expect(within(card).getByText("室内面积 188m²")).toBeTruthy();
+    expect(within(card).getByText("土地面积 1232m²")).toBeTruthy();
+    expect(within(card).getByText("三大名校学区 | 罕有的 1,232 平方米土地")).toBeTruthy();
   });
 
   it("translates 1 Wake Road card: Negotiation→价格面议, Lifestyle Section→生活区分契土地, Chinese description", () => {
@@ -224,8 +262,8 @@ describe("PropertyListings zh (/cn)", () => {
   it("shows Chinese status labels via translations", () => {
     render(<PropertyListings lang="zh" />);
     const cards = getZhCards();
-    expect(within(cards[1]).getAllByText("待售").length).toBeGreaterThan(0);
-    expect(within(cards[0]).getAllByText("已售").length).toBeGreaterThan(0);
+    expect(within(cards[2]).getAllByText("待售").length).toBeGreaterThan(0);
+    expect(within(cards[1]).getAllByText("已售").length).toBeGreaterThan(0);
   });
 
   it("translates 62 Lord Street card with Chinese description and CV price", () => {
