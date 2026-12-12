@@ -45,7 +45,7 @@ interface BlogPostRow {
 
 interface TrendRow {
   today_date: string;
-  page_type: 'market_report' | 'blog_article' | null;
+  page_type: 'home' | 'market_report' | 'blog_article' | null;
   content_key: string | null;
   language: 'en' | 'zh' | null;
   date: string | null;
@@ -154,10 +154,11 @@ async function loadPageViewAnalytics(syncQueue: boolean) {
                   SUM(s.view_count)::INT8 AS views
            FROM page_view_daily_stats s
            CROSS JOIN bounds b
-           WHERE s.page_type IN ('market_report', 'blog_article')
+           WHERE s.page_type IN ('home', 'market_report', 'blog_article')
              AND s.view_date >= b.today - ${TREND_DAYS - 1}
              AND (
-               (s.page_type = 'market_report' AND EXISTS (
+               s.page_type = 'home'
+               OR (s.page_type = 'market_report' AND EXISTS (
                  SELECT 1 FROM north_shore_market_reports r
                  WHERE r.id::STRING = s.content_key AND r.status = 'published'
                ))
@@ -217,7 +218,7 @@ async function loadPageViewAnalytics(syncQueue: boolean) {
       })),
       trend: trendResult.rows
         .filter((row): row is TrendRow & {
-          page_type: 'market_report' | 'blog_article';
+          page_type: 'home' | 'market_report' | 'blog_article';
           content_key: string;
           language: 'en' | 'zh';
           date: string;

@@ -68,6 +68,13 @@ describe('buildPageViewTrendChartData', () => {
 
     expect(result.series).toEqual([
       {
+        id: 'home',
+        page_type: 'home',
+        label: 'Home Views',
+        total: 0,
+        key: 'series-home',
+      },
+      {
         id: 'monthly:2026-10',
         page_type: 'market_report',
         label: 'October 2026',
@@ -85,11 +92,34 @@ describe('buildPageViewTrendChartData', () => {
     expect(result.points).toHaveLength(7);
     expect(result.points[0]).toEqual({
       date: '2026-11-14',
+      'series-home': 0,
       'series-market_report-monthly%3A2026-10': 0,
       'series-blog_article-blog-group': 0,
     });
     expect(result.points[5]['series-blog_article-blog-group']).toBe(1);
     expect(result.points[6]['series-blog_article-blog-group']).toBe(5);
     expect(result.points[6]['series-market_report-monthly%3A2026-10']).toBe(6);
+  });
+
+  it('adds daily Home Views across languages to the chart independently of content views', () => {
+    const analytics = createAnalytics();
+    analytics.trend.push(
+      { page_type: 'home', content_id: 'home', language: 'en', date: '2026-11-20', views: 7 },
+      { page_type: 'home', content_id: 'home', language: 'zh', date: '2026-11-20', views: 3 },
+      { page_type: 'home', content_id: 'home', language: 'en', date: '2026-11-19', views: 2 },
+    );
+
+    const result = buildPageViewTrendChartData(analytics, 7);
+
+    expect(result.series[0]).toEqual({
+      id: 'home',
+      page_type: 'home',
+      label: 'Home Views',
+      total: 12,
+      key: 'series-home',
+    });
+    expect(result.points[5]['series-home']).toBe(2);
+    expect(result.points[6]['series-home']).toBe(10);
+    expect(result.points[0]['series-home']).toBe(0);
   });
 });

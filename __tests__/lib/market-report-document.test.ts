@@ -114,6 +114,61 @@ describe('market report document', () => {
     expect(englishHeadings[1].content?.[0]?.text).toBe('October 2026 Housing Market Update (Spring Edition)');
   });
 
+  it('uses a concise North Shore legend label without repeating the chart date range', () => {
+    const chartPoint = {
+      period: '2025-Q1',
+      label: 'Q1 2025',
+      medianPrice: 1100000,
+      salesCount: 100,
+      daysToSell: 40,
+      districtMedianPrice: 1000000,
+      districtSalesCount: 200,
+      districtDaysToSell: 45,
+    };
+    const chartSnapshot: MarketReportSnapshot = {
+      ...snapshot,
+      chartPeriodType: 'quarterly',
+      charts: {
+        medianPrice: [chartPoint, { ...chartPoint, period: '2025-Q2', label: 'Q2 2025' }],
+        salesCount: [],
+        daysToSell: [],
+      },
+    };
+    const generated = buildMarketReportRichTextContent(chartSnapshot) as unknown as Array<{
+      type: string;
+      props?: { url?: string };
+    }>;
+    const chart = generated.find((block) => block.type === 'image');
+    const svg = decodeURIComponent(String(chart?.props?.url).replace('data:image/svg+xml,', ''));
+
+    expect(svg).toContain('>North Shore</text>');
+    expect(svg).not.toContain('North Shore · Q1 2025 – Q2 2025');
+  });
+
+  it('removes the date range from legacy saved chart legends', () => {
+    const legacySvg = '<svg><text x="408" y="516">North Shore · Q1 2025 – Q4 2026</text></svg>';
+    const content = [{
+      type: 'marketPulse',
+      props: {},
+    }, {
+      type: 'image',
+      props: {
+        name: 'north-shore-market-chart-medianPrice',
+        url: `data:image/svg+xml,${encodeURIComponent(legacySvg)}`,
+      },
+    }] as unknown as ReportEditorContent;
+
+    const updated = ensureMarketReportRichTextContent(content, snapshot) as unknown as Array<{
+      type: string;
+      props?: { url?: string };
+    }>;
+    const chart = updated.find((block) => block.type === 'image');
+    const svg = decodeURIComponent(String(chart?.props?.url).replace('data:image/svg+xml,', ''));
+
+    expect(svg).toContain('>North Shore</text>');
+    expect(svg).not.toContain('Q1 2025 – Q4 2026');
+  });
+
   it('updates legacy comparison labels in saved content without changing other pulse values', () => {
     const content = [{
       type: 'marketPulse',

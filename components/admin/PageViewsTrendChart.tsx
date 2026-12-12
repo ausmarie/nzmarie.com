@@ -16,6 +16,7 @@ import { usePageViews } from '@/components/admin/PageViewsProvider';
 
 const PERIODS = [7, 30, 90] as const;
 const SERIES_COLORS = {
+  home: ['#7C3AED'],
   market_report: ['#1D4ED8', '#2563EB', '#3B82F6', '#1E40AF', '#60A5FA'],
   blog_article: ['#15803D', '#16A34A', '#22C55E', '#166534', '#4ADE80'],
 } as const;
@@ -56,6 +57,10 @@ export default function PageViewsTrendChart() {
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-green-700" />
               Blog
             </span>
+            <span className="inline-flex items-center gap-1.5 text-violet-700">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-violet-700" />
+              Home Views
+            </span>
           </div>
           <div className="flex gap-1" aria-label="Date range">
             {PERIODS.map((period) => (
@@ -93,7 +98,7 @@ export default function PageViewsTrendChart() {
         </p>
       ) : chartData.series.length === 0 ? (
         <p className="flex h-[300px] items-center justify-center text-sm text-slate-500">
-          No published content views in this period.
+          No page views in this period.
         </p>
       ) : (
         <>
@@ -139,13 +144,15 @@ export default function PageViewsTrendChart() {
                 const colorIndex = chartData.series
                   .slice(0, index)
                   .filter((previous) => previous.page_type === series.page_type).length;
-                const labelPrefix = series.page_type === 'market_report' ? 'North Shore Report' : 'Blog';
+                const labelPrefix = series.page_type === 'market_report'
+                  ? 'North Shore Report'
+                  : series.page_type === 'blog_article' ? 'Blog' : '';
                 return (
                   <Line
                     key={series.key}
                     type="monotone"
                     dataKey={series.key}
-                    name={`${labelPrefix} - ${series.label}`}
+                    name={labelPrefix ? `${labelPrefix} - ${series.label}` : series.label}
                     stroke={SERIES_COLORS[series.page_type][colorIndex % SERIES_COLORS[series.page_type].length]}
                     strokeWidth={2}
                     dot={false}

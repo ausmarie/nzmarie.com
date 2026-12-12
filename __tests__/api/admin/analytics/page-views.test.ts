@@ -21,14 +21,24 @@ function mockAnalyticsQueries() {
   vi.mocked(query).mockImplementation(async (sql) => {
     if (sql.includes('trend AS')) {
       return {
-        rows: [{
-          today_date: '2026-11-20',
-          page_type: 'blog_article',
-          content_key: 'blog-1',
-          language: 'en',
-          date: '2026-11-20',
-          views: '5',
-        }],
+        rows: [
+          {
+            today_date: '2026-11-20',
+            page_type: 'home',
+            content_key: 'home',
+            language: 'en',
+            date: '2026-11-20',
+            views: '8',
+          },
+          {
+            today_date: '2026-11-20',
+            page_type: 'blog_article',
+            content_key: 'blog-1',
+            language: 'en',
+            date: '2026-11-20',
+            views: '5',
+          },
+        ],
       } as never;
     }
     if (sql.includes('FROM page_view_daily_stats s')) {
@@ -103,13 +113,22 @@ describe('GET /api/admin/analytics/page-views', () => {
       published_at: '2026-10-10T00:00:00.000Z',
       views: { total: 39, today: 5, week: 5, month: 11, year: 39 },
     });
-    expect(body.data.trend).toEqual([{
-      page_type: 'blog_article',
-      content_id: 'blog-1',
-      language: 'en',
-      date: '2026-11-20',
-      views: 5,
-    }]);
+    expect(body.data.trend).toEqual([
+      {
+        page_type: 'home',
+        content_id: 'home',
+        language: 'en',
+        date: '2026-11-20',
+        views: 8,
+      },
+      {
+        page_type: 'blog_article',
+        content_id: 'blog-1',
+        language: 'en',
+        date: '2026-11-20',
+        views: 5,
+      },
+    ]);
 
     const queries = vi.mocked(query).mock.calls.map(([sql]) => sql);
     expect(queries).toHaveLength(4);
@@ -117,6 +136,7 @@ describe('GET /api/admin/analytics/page-views', () => {
     expect(queries[0]).toContain("AT TIME ZONE 'Pacific/Auckland'");
     expect(queries[0]).toContain('s.view_date = b.today');
     expect(queries[3]).toContain(`b.today - ${90 - 1}`);
+    expect(queries[3]).toContain("s.page_type IN ('home', 'market_report', 'blog_article')");
     expect(mocks.processQueueBatch).not.toHaveBeenCalled();
   });
 

@@ -9,7 +9,7 @@ export interface PageViewPeriods {
 }
 
 export interface PageViewTrendPoint {
-  page_type: 'market_report' | 'blog_article';
+  page_type: 'home' | 'market_report' | 'blog_article';
   content_id: string;
   language: 'en' | 'zh';
   date: string;

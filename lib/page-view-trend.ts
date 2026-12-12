@@ -61,9 +61,15 @@ export function buildPageViewTrendChartData(
     contentGroupById.set(contentKey('market_report', report.id), groupId);
   }
 
+  const homeViewsByDate = new Map<string, number>();
   const viewsByGroup = new Map<string, Map<string, number>>();
   for (const point of analytics.trend) {
     if (!dateSet.has(point.date)) continue;
+    if (point.page_type === 'home') {
+      homeViewsByDate.set(point.date, (homeViewsByDate.get(point.date) ?? 0) + point.views);
+      continue;
+    }
+
     const groupId = contentGroupById.get(contentKey(point.page_type, point.content_id));
     if (!groupId) continue;
 
@@ -72,7 +78,11 @@ export function buildPageViewTrendChartData(
     viewsByGroup.set(groupId, dateViews);
   }
 
-  const series = (['market_report', 'blog_article'] as const).flatMap((pageType) =>
+  const homeTotal = [...homeViewsByDate.values()].reduce((sum, views) => sum + views, 0);
+  const homeSeries: PageViewTrendSeries[] = [
+    { id: 'home', page_type: 'home', label: 'Home Views', total: homeTotal, key: 'series-home' },
+  ];
+  const series = [...homeSeries, ...(['market_report', 'blog_article'] as const).flatMap((pageType) =>
     [...viewsByGroup.entries()]
       .filter(([id]) => id.startsWith(`${pageType}:`))
       .map(([groupId, dateViews]) => ({
@@ -88,13 +98,15 @@ export function buildPageViewTrendChartData(
         ...item,
         key: `series-${pageType}-${encodeURIComponent(item.id)}`,
       })),
-  );
+  )];
 
   if (series.length === 0) return { points: [], series: [] };
 
   const points = dates.map((date) => {
     const point: Record<string, number | string> = { date };
+    point['series-home'] = homeViewsByDate.get(date) ?? 0;
     for (const item of series) {
+      if (item.page_type === 'home') continue;
       const groupId = contentKey(item.page_type, item.id);
       point[item.key] = viewsByGroup.get(groupId)?.get(date) ?? 0;
     }

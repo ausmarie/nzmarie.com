@@ -72,6 +72,18 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function removeChartLegendPeriod(url: string): string {
+  const prefix = 'data:image/svg+xml,';
+  if (!url.startsWith(prefix)) return url;
+
+  const svg = decodeURIComponent(url.slice(prefix.length));
+  const updatedSvg = svg.replace(
+    /(<text\b[^>]*>)(North Shore|北岸)\s*·\s*[^<]*(<\/text>)/g,
+    '$1$2$3',
+  );
+  return updatedSvg === svg ? url : `${prefix}${encodeURIComponent(updatedSvg)}`;
+}
+
 function chartValue(point: MarketReportPoint, metric: TrendMetric, district = false): number | null {
   const value = district
     ? metric === 'medianPrice'
@@ -163,10 +175,9 @@ function createChartSvg(
     return `<text x="${x(index).toFixed(1)}" y="${height - bottom + 34}" text-anchor="middle" fill="#475569" font-size="16">${escapeXml(chartPeriodLabel(point, language))}</text>`;
   }).join('');
   const emptyLabel = values.length ? '' : `<text x="600" y="300" text-anchor="middle" fill="#64748b" font-size="20">${language === 'zh' ? '此时间范围暂无数据' : 'No data available for this range'}</text>`;
-  const label = snapshotChartPeriodLabel(data, language);
   const northShoreLabel = language === 'zh' ? '北岸' : 'North Shore';
   const aucklandLabel = language === 'zh' ? '奥克兰地区' : 'Auckland Region';
-  const legend = `<line x1="370" y1="${height - 24}" x2="397" y2="${height - 24}" stroke="${color}" stroke-width="5" stroke-linecap="round"/><circle cx="383.5" cy="${height - 24}" r="5" fill="${color}" stroke="#fff" stroke-width="2"/><text x="408" y="${height - 18}" fill="#334155" font-family="Arial, sans-serif" font-size="16">${northShoreLabel} · ${escapeXml(label)}</text>${hasDistrictData ? `<line x1="735" y1="${height - 24}" x2="762" y2="${height - 24}" stroke="#94a3b8" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/><text x="773" y="${height - 18}" fill="#334155" font-family="Arial, sans-serif" font-size="16">${aucklandLabel}</text>` : ''}`;
+  const legend = `<line x1="370" y1="${height - 24}" x2="397" y2="${height - 24}" stroke="${color}" stroke-width="5" stroke-linecap="round"/><circle cx="383.5" cy="${height - 24}" r="5" fill="${color}" stroke="#fff" stroke-width="2"/><text x="408" y="${height - 18}" fill="#334155" font-family="Arial, sans-serif" font-size="16">${northShoreLabel}</text>${hasDistrictData ? `<line x1="735" y1="${height - 24}" x2="762" y2="${height - 24}" stroke="#94a3b8" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/><text x="773" y="${height - 18}" fill="#334155" font-family="Arial, sans-serif" font-size="16">${aucklandLabel}</text>` : ''}`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(title)} trend chart">
     <rect width="100%" height="100%" fill="#fff"/>
@@ -183,12 +194,6 @@ function chartPeriodLabel(point: MarketReportPoint, language: MarketReportLangua
   if (language === 'en' || !point.period) return point.label;
   const type = point.period.includes('-Q') ? 'quarterly' : 'monthly';
   return getMarketReportPeriodLabel(type, point.period, language);
-}
-
-function snapshotChartPeriodLabel(data: MarketReportPoint[], language: MarketReportLanguage): string {
-  if (!data.length) return 'Market trend';
-  const start = chartPeriodLabel(data[0], language);
-  return data.length === 1 ? start : `${start} – ${chartPeriodLabel(data[data.length - 1], language)}`;
 }
 
 function createMarketPulseProps(snapshot: MarketReportSnapshot, language: MarketReportLanguage): MarketPulseProps {
@@ -334,9 +339,10 @@ export function ensureMarketReportRichTextContent(
         return { ...block, props: { ...block.props, compareLabel } };
       }
       if (block.type === 'image' && typeof block.props?.name === 'string'
-        && block.props.name.startsWith('north-shore-market-chart-') && 'caption' in block.props) {
+        && block.props.name.startsWith('north-shore-market-chart-')) {
         const props = { ...block.props };
         delete props.caption;
+        if (typeof props.url === 'string') props.url = removeChartLegendPeriod(props.url);
         return { ...block, props };
       }
       return block;
