@@ -137,7 +137,7 @@ describe('MarketReportArticle', () => {
           ...report,
           language: 'zh',
           articleHeader: {
-            icon: 'none',
+            icon: 'delta',
             title: '北岸市场报告',
             subtitle: '2026年10月市场更新',
             author: 'Marie Nian',
@@ -156,6 +156,8 @@ describe('MarketReportArticle', () => {
     expect(screen.getByText('Barfoot & Thompson')).toBeTruthy();
     expect(screen.getByText('6 分钟阅读')).toBeTruthy();
     expect(screen.queryByLabelText('选择市场报告月份')).toBeNull();
+    expect(document.querySelector('main > article > header > div')?.className)
+      .toContain('gap-1 sm:gap-2');
     const metadata = document.querySelector('main > article > header > div:last-child');
     expect(metadata?.textContent).toBe('作者：Marie Nian•Barfoot & Thompson•6 分钟阅读');
     expect(screen.queryByText('△')).toBeNull();

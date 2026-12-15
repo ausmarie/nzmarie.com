@@ -15,10 +15,11 @@ export default function MarketReportArticleHeader({
     header.organization,
     language === 'zh' ? `${header.readingMinutes} 分钟阅读` : `${header.readingMinutes} min read`,
   ].filter(Boolean);
+  const titleIconGap = language === 'zh' ? 'gap-1 sm:gap-2' : 'gap-0.5 sm:gap-1';
 
   return (
     <header className="mb-8 text-center">
-      <div className="flex min-w-0 items-start justify-center gap-2 sm:items-center sm:gap-3">
+      <div className={`flex min-w-0 items-start justify-center ${titleIconGap} sm:items-center`}>
         {header.icon === 'delta' && (
           <svg
             aria-hidden="true"
