@@ -92,9 +92,10 @@ describe('MarketReportArticle', () => {
     expect(screen.getByText('By Marie Nian')).toBeTruthy();
     expect(screen.getByText('Barfoot & Thompson')).toBeTruthy();
     expect(screen.getByText('5 min read')).toBeTruthy();
+    expect(screen.getByText('October 2026')).toBeTruthy();
     expect(screen.queryByLabelText('Select market report month')).toBeNull();
     const metadata = document.querySelector('main > article > header > div:last-child');
-    expect(metadata?.textContent).toBe('By Marie Nian•Barfoot & Thompson•5 min read');
+    expect(metadata?.textContent).toBe('By Marie Nian•Barfoot & Thompson•5 min read•October 2026');
     expect(screen.queryByText('October 2026 · Draft preview')).toBeNull();
 
     expect(document.querySelector('body > div > div')?.className).toContain('bg-white');
@@ -155,11 +156,12 @@ describe('MarketReportArticle', () => {
     expect(screen.getByText('作者：Marie Nian')).toBeTruthy();
     expect(screen.getByText('Barfoot & Thompson')).toBeTruthy();
     expect(screen.getByText('6 分钟阅读')).toBeTruthy();
+    expect(screen.getByText('2026年11月')).toBeTruthy();
     expect(screen.queryByLabelText('选择市场报告月份')).toBeNull();
     expect(document.querySelector('main > article > header > div')?.className)
       .toContain('gap-1 sm:gap-2');
     const metadata = document.querySelector('main > article > header > div:last-child');
-    expect(metadata?.textContent).toBe('作者：Marie Nian•Barfoot & Thompson•6 分钟阅读');
+    expect(metadata?.textContent).toBe('作者：Marie Nian•Barfoot & Thompson•6 分钟阅读•2026年11月');
     expect(screen.queryByText('△')).toBeNull();
     expect(document.querySelector('main > article > header > div:last-child')?.className)
       .toContain('flex-wrap');

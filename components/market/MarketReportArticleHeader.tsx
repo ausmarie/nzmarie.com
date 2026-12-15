@@ -1,4 +1,4 @@
-import type { MarketReportLanguage } from '@/lib/market-report-data';
+import { getMarketReportPeriodLabel, type MarketReportLanguage } from '@/lib/market-report-data';
 import type { MarketReportArticleHeader as ArticleHeaderData } from '@/lib/market-report-article-header';
 
 export default function MarketReportArticleHeader({
@@ -14,6 +14,7 @@ export default function MarketReportArticleHeader({
       : '',
     header.organization,
     language === 'zh' ? `${header.readingMinutes} 分钟阅读` : `${header.readingMinutes} min read`,
+    getMarketReportPeriodLabel('monthly', header.articleMonth, language),
   ].filter(Boolean);
   const titleIconGap = language === 'zh' ? 'gap-1 sm:gap-2' : 'gap-0.5 sm:gap-1';
 
