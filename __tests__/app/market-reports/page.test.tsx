@@ -2,7 +2,11 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ getLatestMarketReportUrl: vi.fn(), redirect: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getLatestMarketReportUrl: vi.fn(),
+  redirect: vi.fn(),
+  permanentRedirect: vi.fn(),
+}));
 
 vi.mock('@/lib/market-report-public', () => ({
   getLatestMarketReportUrl: mocks.getLatestMarketReportUrl,
@@ -11,6 +15,10 @@ vi.mock('next/navigation', () => ({
   notFound: () => { throw new Error('NOT_FOUND'); },
   redirect: (url: string) => {
     mocks.redirect(url);
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  },
+  permanentRedirect: (url: string) => {
+    mocks.permanentRedirect(url);
     throw new Error(`NEXT_REDIRECT:${url}`);
   },
 }));
@@ -24,6 +32,7 @@ describe('public Market Reports landing page', () => {
   beforeEach(() => {
     mocks.getLatestMarketReportUrl.mockReset();
     mocks.redirect.mockReset();
+    mocks.permanentRedirect.mockReset();
   });
   afterEach(cleanup);
 
@@ -32,7 +41,7 @@ describe('public Market Reports landing page', () => {
 
     await expect(MarketReportsPage({ searchParams: Promise.resolve({ lang: 'en' }) }))
       .rejects.toThrow('NEXT_REDIRECT:/market-reports/October-2026');
-    expect(mocks.redirect).toHaveBeenCalledWith('/market-reports/October-2026');
+    expect(mocks.permanentRedirect).toHaveBeenCalledWith('/market-reports/October-2026');
     expect(mocks.getLatestMarketReportUrl).toHaveBeenCalledWith('en');
   });
 
@@ -41,7 +50,7 @@ describe('public Market Reports landing page', () => {
 
     await expect(MarketReportsPage({ searchParams: Promise.resolve({ lang: 'zh' }) }))
       .rejects.toThrow('NEXT_REDIRECT:/market-reports/October-2026/cn');
-    expect(mocks.redirect).toHaveBeenCalledWith('/market-reports/October-2026/cn');
+    expect(mocks.permanentRedirect).toHaveBeenCalledWith('/market-reports/October-2026/cn');
     expect(mocks.getLatestMarketReportUrl).toHaveBeenCalledWith('zh');
   });
 

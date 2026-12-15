@@ -5,6 +5,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import MarketReportArticle from '@/components/market/MarketReportArticle';
 import type { MarketReportArticleData } from '@/components/market/MarketReportArticle';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/',
+}));
+
 vi.mock('@/components/Header', () => ({
   default: () => React.createElement('div', { 'data-testid': 'public-header' }),
 }));
@@ -35,6 +40,49 @@ const report: MarketReportArticleData = {
 describe('MarketReportArticle', () => {
   afterEach(cleanup);
 
+  it('places previous reports above the Note and uses title-case month labels', () => {
+    render(
+      <MarketReportArticle
+        report={{
+          ...report,
+          dataSnapshot: {
+            ...report.dataSnapshot,
+            periodType: 'monthly',
+            periodKey: '2026-11',
+            periodLabel: 'November 2026',
+          },
+          publishedReports: [{
+            period_type: 'monthly',
+            period_key: '2026-11',
+            language: 'en',
+            published_article_header: null,
+            published_data_snapshot: null,
+            published_at: null,
+          }, {
+            period_type: 'monthly',
+            period_key: '2026-10',
+            language: 'en',
+            published_article_header: null,
+            published_data_snapshot: {
+              ...report.dataSnapshot,
+              periodType: 'monthly',
+              periodKey: '2026-10',
+              periodLabel: 'October 2026',
+              metrics: { medianPrice: 1130000, salesCount: 260, daysToSell: 43 },
+            },
+            published_at: null,
+          }],
+        }}
+      />,
+    );
+
+    const previous = document.querySelector('#previous-market-reports');
+    const footer = document.querySelector('.market-report-footer');
+    expect(previous?.textContent).toBe('Previous Market Reports');
+    expect(screen.getByText('October 2026')).toBeTruthy();
+    expect(previous && footer && Boolean(previous.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
   it('renders the structured article header and preserves the page width', () => {
     render(<MarketReportArticle report={report} preview />);
 
@@ -44,9 +92,9 @@ describe('MarketReportArticle', () => {
     expect(screen.getByText('By Marie Nian')).toBeTruthy();
     expect(screen.getByText('Barfoot & Thompson')).toBeTruthy();
     expect(screen.getByText('5 min read')).toBeTruthy();
-    expect(screen.getByText('Nov 2026')).toBeTruthy();
+    expect(screen.queryByLabelText('Select market report month')).toBeNull();
     const metadata = document.querySelector('main > article > header > div:last-child');
-    expect(metadata?.textContent).toBe('By Marie Nian•Barfoot & Thompson•5 min read•Nov 2026');
+    expect(metadata?.textContent).toBe('By Marie Nian•Barfoot & Thompson•5 min read');
     expect(screen.queryByText('October 2026 · Draft preview')).toBeNull();
 
     expect(document.querySelector('body > div > div')?.className).toContain('bg-white');
@@ -56,6 +104,30 @@ describe('MarketReportArticle', () => {
     expect(main?.className).toContain('market-report-body');
     expect(article?.className).toContain('px-4');
     expect(article?.className).not.toMatch(/bg-white|border|rounded|shadow/);
+  });
+
+  it('does not show a saved article month in draft preview metadata', () => {
+    render(
+      <MarketReportArticle
+        preview
+        report={{
+          ...report,
+          articleHeader: {
+            icon: 'delta',
+            title: 'North Shore Market Report',
+            subtitle: 'November 2026 Housing Market Update',
+            author: 'Marie Nian',
+            organization: 'Barfoot & Thompson',
+            readingMinutes: 5,
+            articleMonth: '2026-12',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByText('Dec 2026')).toBeNull();
+    expect(screen.queryByText('2026-12')).toBeNull();
+    expect(document.querySelector('header')?.textContent).not.toContain('Dec 2026');
   });
 
   it('uses the Chinese header metadata and responsive wrapping layout', () => {
@@ -83,9 +155,9 @@ describe('MarketReportArticle', () => {
     expect(screen.getByText('作者：Marie Nian')).toBeTruthy();
     expect(screen.getByText('Barfoot & Thompson')).toBeTruthy();
     expect(screen.getByText('6 分钟阅读')).toBeTruthy();
-    expect(screen.getByText('2026年11月')).toBeTruthy();
+    expect(screen.queryByLabelText('选择市场报告月份')).toBeNull();
     const metadata = document.querySelector('main > article > header > div:last-child');
-    expect(metadata?.textContent).toBe('作者：Marie Nian•Barfoot & Thompson•6 分钟阅读•2026年11月');
+    expect(metadata?.textContent).toBe('作者：Marie Nian•Barfoot & Thompson•6 分钟阅读');
     expect(screen.queryByText('△')).toBeNull();
     expect(document.querySelector('main > article > header > div:last-child')?.className)
       .toContain('flex-wrap');

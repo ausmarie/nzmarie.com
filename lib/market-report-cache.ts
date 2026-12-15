@@ -10,6 +10,7 @@ export function revalidatePublishedMarketReport(report: {
 }): void {
   const slug = marketReportSlug(report.period_type, report.period_key).toLowerCase();
   revalidateTag(marketReportContentCacheTag(slug, report.language));
+  revalidateTag(`published-market-report-summaries:${report.language}`);
   revalidatePath(marketReportUrl({ ...report, status: 'published' }), 'page');
 }
 

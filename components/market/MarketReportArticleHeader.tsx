@@ -1,15 +1,6 @@
 import type { MarketReportLanguage } from '@/lib/market-report-data';
 import type { MarketReportArticleHeader as ArticleHeaderData } from '@/lib/market-report-article-header';
 
-function formatArticleMonth(month: string, language: MarketReportLanguage): string {
-  const [year, monthNumber] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat(language === 'zh' ? 'zh-CN' : 'en-NZ', {
-    month: language === 'zh' ? 'long' : 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
-}
-
 export default function MarketReportArticleHeader({
   header,
   language,
@@ -23,7 +14,6 @@ export default function MarketReportArticleHeader({
       : '',
     header.organization,
     language === 'zh' ? `${header.readingMinutes} 分钟阅读` : `${header.readingMinutes} min read`,
-    formatArticleMonth(header.articleMonth, language),
   ].filter(Boolean);
 
   return (

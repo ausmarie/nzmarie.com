@@ -637,7 +637,7 @@ describe('Market reports API', () => {
         data_snapshot: { periodKey: '2026-10' },
         published_at: null,
       }],
-    });
+    }).mockResolvedValueOnce({ rows: [] });
 
     const page = await MarketReportPreviewPage({
       params: Promise.resolve({ id: 'October-2026' }),
@@ -677,7 +677,7 @@ describe('Market reports API', () => {
         footer: 'Draft footer',
         data_snapshot: { periodKey: '2026-10' },
       }],
-    });
+    }).mockResolvedValueOnce({ rows: [] });
 
     const page = await AdminMarketReportDraftPreviewPage({
       params: Promise.resolve({ slug: 'October-2026' }),
@@ -706,7 +706,7 @@ describe('Market reports API', () => {
         published_footer: 'Published custom footer',
         published_data_snapshot: { periodKey: '2026-10' },
       }],
-    });
+    }).mockResolvedValueOnce({ rows: [] });
 
     const page = await PublishedMarketReportContent({
       slug: route.props.slug,
@@ -750,7 +750,7 @@ describe('Market reports API', () => {
         published_footer: 'Chinese published footer',
         published_data_snapshot: { periodKey: '2026-10' },
       }],
-    });
+    }).mockResolvedValueOnce({ rows: [] });
 
     const page = await PublishedMarketReportContent({
       slug: route.props.slug,

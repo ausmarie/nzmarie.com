@@ -83,7 +83,14 @@ export function getDefaultMarketReportArticleHeader(
     author: 'Marie Nian',
     organization: 'Barfoot & Thompson',
     readingMinutes: 5,
-    articleMonth: currentArticleMonth(),
+    articleMonth: snapshot.periodType === 'monthly'
+      ? snapshot.periodKey
+      : (() => {
+          const quarterMatch = /^(\d{4})-Q([1-4])$/.exec(snapshot.periodKey);
+          if (!quarterMatch) return currentArticleMonth();
+          const month = Number(quarterMatch[2]) * 3;
+          return `${quarterMatch[1]}-${String(month).padStart(2, '0')}`;
+        })(),
   };
 }
 

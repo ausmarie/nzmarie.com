@@ -22,6 +22,15 @@ export interface PublishedMarketReport {
   published_at: string | Date | null;
 }
 
+export interface PublishedMarketReportSummary {
+  period_type: MarketReportPeriodType;
+  period_key: string;
+  language: MarketReportLanguage;
+  published_article_header: MarketReportArticleHeader | null;
+  published_data_snapshot: MarketReportSnapshot | null;
+  published_at: string | Date | null;
+}
+
 export function marketReportContentCacheTag(
   slug: string,
   language: MarketReportLanguage,
@@ -49,6 +58,65 @@ export async function getPublishedMarketReportSlugs(
     ) return [];
     return [marketReportSlug(report.period_type, report.period_key).toLowerCase()];
   });
+}
+
+export async function getPublishedMarketReportSummaries(
+  language: MarketReportLanguage,
+): Promise<PublishedMarketReportSummary[]> {
+  return unstable_cache(
+    async () => {
+      const result = await query<PublishedMarketReportSummary>(
+        `SELECT period_type, period_key, language, published_article_header,
+                published_data_snapshot, published_at
+         FROM north_shore_market_reports
+         WHERE status = 'published' AND language = $1
+         ORDER BY
+           CASE
+             WHEN period_type = 'monthly'
+               THEN split_part(period_key, '-', 1)::integer * 12
+                 + split_part(period_key, '-', 2)::integer
+             ELSE split_part(period_key, '-Q', 1)::integer * 12
+               + split_part(period_key, '-Q', 2)::integer * 3
+           END DESC,
+           CASE WHEN period_type = 'monthly' THEN 1 ELSE 0 END DESC`,
+        [language],
+      );
+      return result.rows.filter((report) =>
+        isMarketReportPeriodType(report.period_type)
+        && isValidMarketReportPeriod(report.period_type, report.period_key),
+      );
+    },
+    ['published-market-report-summaries', language],
+    {
+      revalidate: 3600,
+      tags: [`published-market-report-summaries:${language}`],
+    },
+  )();
+}
+
+export async function getPublishedMarketReportSummariesUncached(
+  language: MarketReportLanguage,
+): Promise<PublishedMarketReportSummary[]> {
+  const result = await query<PublishedMarketReportSummary>(
+    `SELECT period_type, period_key, language, published_article_header,
+            published_data_snapshot, published_at
+     FROM north_shore_market_reports
+     WHERE status = 'published' AND language = $1
+     ORDER BY
+       CASE
+         WHEN period_type = 'monthly'
+           THEN split_part(period_key, '-', 1)::integer * 12
+             + split_part(period_key, '-', 2)::integer
+         ELSE split_part(period_key, '-Q', 1)::integer * 12
+           + split_part(period_key, '-Q', 2)::integer * 3
+       END DESC,
+       CASE WHEN period_type = 'monthly' THEN 1 ELSE 0 END DESC`,
+    [language],
+  );
+  return result.rows.filter((report) =>
+    isMarketReportPeriodType(report.period_type)
+    && isValidMarketReportPeriod(report.period_type, report.period_key),
+  );
 }
 
 export async function getPublishedMarketReport(

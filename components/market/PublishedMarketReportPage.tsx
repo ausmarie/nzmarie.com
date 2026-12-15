@@ -3,7 +3,10 @@ import MarketReportArticle from '@/components/market/MarketReportArticle';
 import PageViewTracker from '@/components/PageViewTracker';
 import { parseMarketReportSlug } from '@/lib/market-report-url';
 import type { MarketReportLanguage } from '@/lib/market-report-data';
-import { getPublishedMarketReport } from '@/lib/market-report-public-cache';
+import {
+  getPublishedMarketReport,
+  getPublishedMarketReportSummaries,
+} from '@/lib/market-report-public-cache';
 
 export default async function PublishedMarketReportPage({
   slug,
@@ -17,6 +20,7 @@ export default async function PublishedMarketReportPage({
 
   const report = await getPublishedMarketReport(slug, language);
   if (!report || !report.published_data_snapshot) notFound();
+  const publishedReports = await getPublishedMarketReportSummaries(language);
 
   return (
     <>
@@ -31,6 +35,7 @@ export default async function PublishedMarketReportPage({
           publishedAt: typeof report.published_at === 'string' || report.published_at instanceof Date
             ? report.published_at
             : null,
+          publishedReports,
         }}
       />
     </>

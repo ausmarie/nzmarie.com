@@ -22,7 +22,7 @@ const snapshot: MarketReportSnapshot = {
 };
 
 describe('market report article header', () => {
-  it('creates localized defaults and defaults the article month to the current New Zealand month', () => {
+  it('creates localized defaults and defaults the article month to the report period', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-18T12:00:00.000Z'));
     try {
@@ -31,12 +31,12 @@ describe('market report article header', () => {
         subtitle: 'October 2026 Housing Market Update (Spring Edition)',
         author: 'Marie Nian',
         readingMinutes: 5,
-        articleMonth: '2026-11',
+        articleMonth: '2026-10',
       });
       expect(getDefaultMarketReportArticleHeader(snapshot, 'zh')).toMatchObject({
         title: '北岸房地产市场报告',
         subtitle: '2026年10月房地产市场更新（春季版）',
-        articleMonth: '2026-11',
+        articleMonth: '2026-10',
       });
     } finally {
       vi.useRealTimers();

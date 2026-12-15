@@ -5,6 +5,7 @@ import { parseMarketReportLanguage, parseMarketReportSlug } from '@/lib/market-r
 import { query } from '@/lib/db';
 import type { MarketReportSnapshot } from '@/lib/market-report-data';
 import type { ReportEditorContent } from '@/types/report';
+import { getPublishedMarketReportSummariesUncached } from '@/lib/market-report-public-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,7 @@ export default async function MarketReportPreviewPage({
   );
   const report = result.rows[0];
   if (!report) notFound();
+  const publishedReports = await getPublishedMarketReportSummariesUncached(language);
 
   return (
     <MarketReportArticle
@@ -42,6 +44,7 @@ export default async function MarketReportPreviewPage({
         articleHeader: report.article_header,
         footer: typeof report.footer === 'string' ? report.footer : null,
         dataSnapshot: report.data_snapshot as MarketReportSnapshot,
+        publishedReports,
       }}
     />
   );

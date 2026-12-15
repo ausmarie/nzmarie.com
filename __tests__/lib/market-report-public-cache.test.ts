@@ -12,6 +12,8 @@ vi.mock('next/cache', () => ({
 
 import {
   getPublishedMarketReport,
+  getPublishedMarketReportSummaries,
+  getPublishedMarketReportSummariesUncached,
   getPublishedMarketReportSlugs,
   marketReportContentCacheTag,
 } from '@/lib/market-report-public-cache';
@@ -72,5 +74,58 @@ describe('published Market report cache', () => {
       'q3-2026',
     ]);
     expect(mocks.query.mock.calls[0][1]).toEqual(['en']);
+  });
+
+  it('returns cached published report summaries for month switching and archive cards', async () => {
+    const summaries = [
+      {
+        period_type: 'monthly',
+        period_key: '2026-11',
+        language: 'en',
+        published_article_header: null,
+        published_data_snapshot: {
+          periodType: 'monthly',
+          periodKey: '2026-11',
+          periodLabel: 'November 2026',
+          metrics: { medianPrice: 1200000, salesCount: 280, daysToSell: 28 },
+        },
+        published_at: '2026-12-01T00:00:00.000Z',
+      },
+    ];
+    mocks.query.mockResolvedValueOnce({ rows: summaries });
+
+    await expect(getPublishedMarketReportSummaries('en')).resolves.toEqual(summaries);
+    expect(mocks.unstableCache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ['published-market-report-summaries', 'en'],
+      {
+        revalidate: 3600,
+        tags: ['published-market-report-summaries:en'],
+      },
+    );
+    expect(mocks.query.mock.calls[0][1]).toEqual(['en']);
+  });
+
+  it('queries uncached Chinese preview archive summaries without stale cache data', async () => {
+    mocks.query.mockResolvedValueOnce({
+      rows: [{
+        period_type: 'monthly',
+        period_key: '2026-11',
+        language: 'zh',
+        published_article_header: null,
+        published_data_snapshot: {
+          periodType: 'monthly',
+          periodKey: '2026-11',
+          periodLabel: '2026年11月',
+          metrics: { medianPrice: 1200000, salesCount: 280, daysToSell: 28 },
+        },
+        published_at: null,
+      }],
+    });
+
+    await expect(getPublishedMarketReportSummariesUncached('zh')).resolves.toMatchObject([
+      { period_key: '2026-11', language: 'zh' },
+    ]);
+    expect(mocks.query.mock.calls[0][1]).toEqual(['zh']);
   });
 });
