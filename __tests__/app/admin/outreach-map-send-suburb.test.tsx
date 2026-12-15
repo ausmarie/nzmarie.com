@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import OutreachPage from '../../../app/admin/outreach/page';
 
@@ -331,7 +331,7 @@ describe('Outreach map Sent modal suburb', () => {
     expect(modalScroll.contains(screen.getByRole('button', { name: 'Confirm Dispatch Log' }))).toBe(false);
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
 
-    const addressCheckboxes = screen.getAllByRole('checkbox');
+    const addressCheckboxes = within(screen.getByTestId('send-report-modal')).getAllByRole('checkbox');
     expect(addressCheckboxes).toHaveLength(2);
     expect((addressCheckboxes[0] as HTMLInputElement).checked).toBe(true);
     expect((addressCheckboxes[1] as HTMLInputElement).checked).toBe(true);

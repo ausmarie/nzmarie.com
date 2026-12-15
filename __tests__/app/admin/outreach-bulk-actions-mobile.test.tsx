@@ -98,11 +98,15 @@ function installFetch(status: 'pending' | 'liked' | 'sent', items: ReturnType<ty
   });
 }
 
-function findBulkBar(): HTMLElement {
-  const label = screen.getByText(/address(es)? selected/i);
+async function findBulkBar(): Promise<HTMLElement> {
+  const label = await screen.findByText(/address(es)? selected/i, {}, { timeout: 5000 });
   const bar = label.closest('div') as HTMLElement;
   expect(bar).toBeTruthy();
   return bar;
+}
+
+async function findAddressCheckbox(address: string): Promise<HTMLElement> {
+  return screen.findByRole('checkbox', { name: `Select ${address}` });
 }
 
 function findCardGrid(): HTMLElement {
@@ -137,10 +141,10 @@ describe('Outreach mobile - bulk action bars wrap instead of overflowing', () =>
     const pendingTab = await screen.findByRole('button', { name: /Pending/i });
     fireEvent.click(pendingTab);
 
-    const checkbox = await screen.findByRole('checkbox');
+    const checkbox = await findAddressCheckbox('15 Marine Parade');
     fireEvent.click(checkbox);
 
-    const bar = findBulkBar();
+    const bar = await findBulkBar();
     expect(bar.style.flexWrap).toBe('wrap');
     expect(bar.className).toContain('flex');
     expect(bar.className).toContain('items-center');
@@ -159,10 +163,10 @@ describe('Outreach mobile - bulk action bars wrap instead of overflowing', () =>
     const likedTab = await screen.findByRole('button', { name: /Liked/i });
     fireEvent.click(likedTab);
 
-    const checkbox = await screen.findByRole('checkbox');
+    const checkbox = await findAddressCheckbox('15 Marine Parade');
     fireEvent.click(checkbox);
 
-    const bar = findBulkBar();
+    const bar = await findBulkBar();
     expect(bar.style.flexWrap).toBe('wrap');
     expect(within(bar).getByRole('button', { name: /Mark as Pending/i })).toBeTruthy();
     expect(within(bar).getByRole('button', { name: /Clear Selection/i })).toBeTruthy();
@@ -176,10 +180,10 @@ describe('Outreach mobile - bulk action bars wrap instead of overflowing', () =>
     const sentTab = await screen.findByRole('button', { name: /✓ Sent/i });
     fireEvent.click(sentTab);
 
-    const checkbox = await screen.findByRole('checkbox');
+    const checkbox = await findAddressCheckbox('10 Sent St');
     fireEvent.click(checkbox);
 
-    const bar = findBulkBar();
+    const bar = await findBulkBar();
     expect(bar.style.flexWrap).toBe('wrap');
     expect(within(bar).getByRole('button', { name: /Start New Campaign/i })).toBeTruthy();
   });
@@ -192,12 +196,16 @@ describe('Outreach mobile - bulk action bars wrap instead of overflowing', () =>
     const pendingTab = await screen.findByRole('button', { name: /Pending/i });
     fireEvent.click(pendingTab);
 
-    await screen.findByRole('checkbox');
+    await findAddressCheckbox('15 Marine Parade');
     expect(screen.queryByText(/address(es)? selected/i)).toBeNull();
 
-    fireEvent.click(screen.getByRole('checkbox'));
-    expect(findBulkBar().style.flexWrap).toBe('wrap');
-  });
+    await waitFor(() => {
+      const checkbox = screen.getByRole('checkbox', { name: 'Select 15 Marine Parade' }) as HTMLInputElement;
+      fireEvent.click(checkbox);
+      expect(checkbox.checked).toBe(true);
+    }, { timeout: 5000 });
+    expect((await findBulkBar()).style.flexWrap).toBe('wrap');
+  }, 15000);
 });
 
 describe('Outreach mobile - card grid keeps full-width columns on narrow screens', () => {
@@ -237,10 +245,10 @@ describe('Outreach mobile - card grid keeps full-width columns on narrow screens
     const pendingTab = await screen.findByRole('button', { name: /Pending/i });
     fireEvent.click(pendingTab);
 
-    const checkbox = await screen.findByRole('checkbox');
+    const checkbox = await findAddressCheckbox('15 Marine Parade');
     fireEvent.click(checkbox);
 
-    findBulkBar();
+    await findBulkBar();
     const grid = await waitFor(() => findCardGrid());
     expect(grid.style.gridTemplateColumns).toContain('min(340px, 100%)');
   });

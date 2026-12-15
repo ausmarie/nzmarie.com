@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Header from '@/components/Header';
 import type { MarketReportLanguage } from '@/lib/market-report-data';
 import { getLatestMarketReportUrl } from '@/lib/market-report-public';
@@ -34,7 +34,7 @@ export default async function MarketReportsPage({ searchParams }: MarketReportsP
   const language = getLanguage(await searchParams);
   const reportUrl = await getLatestMarketReportUrl(language);
   const chinese = language === 'zh';
-  if (reportUrl) permanentRedirect(reportUrl);
+  if (reportUrl) redirect(reportUrl);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

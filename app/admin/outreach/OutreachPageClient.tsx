@@ -3462,6 +3462,7 @@ export default function OutreachPage() {
                         type="checkbox"
                         checked={selected.has(prop.id)}
                         onChange={() => toggleSelect(prop.id)}
+                        aria-label={`Select ${prop.property_address}`}
                         style={{
                           width: '20px',
                           height: '20px',
@@ -4206,6 +4207,7 @@ export default function OutreachPage() {
                               type="checkbox"
                               checked={streetTotal > 0 && properties.every(p => selected.has(p.id))}
                               ref={el => { if (el) { const n = properties.filter(p => selected.has(p.id)).length; el.indeterminate = n > 0 && n < properties.length; } }}
+                              aria-label={`Select all addresses on ${street}`}
                               onChange={() => {
                                 const allSelected = properties.every(p => selected.has(p.id));
                                 setSelectedByTab((prev) => {
@@ -4391,6 +4393,7 @@ export default function OutreachPage() {
                                       type="checkbox"
                                       checked={selected.has(prop.id)}
                                       onChange={() => toggleSelect(prop.id)}
+                                      aria-label={`Select ${prop.property_address}`}
                                       className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0"
                                     />
                                     <div className="min-w-0 flex-1">

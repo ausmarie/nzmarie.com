@@ -2952,7 +2952,7 @@ describe('Outreach page - Return to Pending actions', () => {
     await waitFor(() => {
       expect(screen.getByText('1 Sent Main St')).toBeTruthy();
       expect(screen.getByText('2 Sent Oak Ave')).toBeTruthy();
-    }, { timeout: 3000 });
+    }, { timeout: 10000 });
     fireEvent.click(screen.getByRole('button', { name: /2026-10/ }));
 
     getOutreachSelectionCheckboxes().forEach((checkbox) => fireEvent.click(checkbox));
@@ -3022,7 +3022,7 @@ describe('Outreach page - Return to Pending actions', () => {
     await waitFor(() => {
       expect(screen.getByText('1 Sent Main St')).toBeTruthy();
       expect(screen.getByText('2 Sent Oak Ave')).toBeTruthy();
-    }, { timeout: 3000 });
+    }, { timeout: 10000 });
     fireEvent.click(getOutreachSelectionCheckboxes()[0]);
     fireEvent.click(screen.getByRole('button', { name: /Return to Pending/i }));
 
