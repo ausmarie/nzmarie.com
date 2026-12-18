@@ -4862,8 +4862,12 @@ export function ReportFilterSection({
   const [loaded, setLoaded] = useState(availableReports.length > 0);
   const [loading, setLoading] = useState(false);
   const [suburbSentStats, setSuburbSentStats] = useState<Record<string, { total: number; sent: number; unsent: number }>>({});
+  const [sentStatsQuarter, setSentStatsQuarter] = useState('');
+  const [periodFinished, setPeriodFinished] = useState(false);
   const [showAllSuburbs, setShowAllSuburbs] = useState(false);
+  const [manualSelectionQuarter, setManualSelectionQuarter] = useState('');
   const sentStatsReqIdRef = useRef(0);
+  const finishedReqIdRef = useRef(0);
 
   const loadSentStats = useCallback(async () => {
     const reqId = ++sentStatsReqIdRef.current;
@@ -4874,46 +4878,55 @@ export function ReportFilterSection({
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
-        if (reqId === sentStatsReqIdRef.current && data.stats) setSuburbSentStats(data.stats);
+        if (reqId === sentStatsReqIdRef.current && data.stats) {
+          setSuburbSentStats(data.stats);
+          setSentStatsQuarter(activeQuarter);
+        }
       }
     } catch { /* ignore */ }
   }, [activeQuarter]);
 
   useEffect(() => {
     setSuburbSentStats({});
+    setSentStatsQuarter('');
     setShowAllSuburbs(false);
     loadSentStats();
   }, [activeQuarter, loadSentStats]);
 
+  useEffect(() => {
+    setManualSelectionQuarter('');
+  }, [activeQuarter]);
+
+  useEffect(() => {
+    if (!activeQuarter) {
+      setPeriodFinished(false);
+      return;
+    }
+
+    let cancelled = false;
+    const reqId = ++finishedReqIdRef.current;
+    setPeriodFinished(false);
+    fetch(`/api/admin/outreach/finished-report?quarter=${encodeURIComponent(activeQuarter)}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Failed to load finished report status');
+        const data = await res.json();
+        if (!cancelled && reqId === finishedReqIdRef.current) {
+          setPeriodFinished(data.finished === true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) console.error('Error loading finished report status:', error);
+      });
+
+    return () => {
+      cancelled = true;
+      if (finishedReqIdRef.current === reqId) finishedReqIdRef.current += 1;
+    };
+  }, [activeQuarter]);
+
   const loadReports = useCallback(async () => {
     if (loading || loaded) return;
     setLoading(true);
-
-    let optimisticDefault: { suburb: string; label: string } | null = null;
-
-    const applyDefault = async () => {
-      try {
-        const url = activeQuarter
-          ? `/api/admin/outreach/default-report?quarter=${encodeURIComponent(activeQuarter)}`
-          : '/api/admin/outreach/default-report';
-        const dr = await fetch(url);
-        if (dr.ok) {
-          const d = await dr.json();
-          if (d?.defaultReport?.suburb && d?.defaultReport?.label) {
-            const { suburb, label } = d.defaultReport;
-            if (!activeQuarter || label === activeQuarter) {
-              optimisticDefault = { suburb, label };
-              setDefaultReport(optimisticDefault);
-              setSuburbFilter(suburb);
-              setReportSuburbFilter(suburb);
-              setActiveQuarter(label);
-              setLastSoldPreset('all');
-            }
-          }
-        }
-      } catch {
-      }
-    };
 
     const loadList = async () => {
       try {
@@ -4926,25 +4939,13 @@ export function ReportFilterSection({
           }));
           setAvailableReports(reports);
           setLoaded(true);
-          const optimistic = optimisticDefault;
-          if (optimistic) {
-            const exists = reports.some((r: { suburb: string; quarter: string; year: number; label: string }) =>
-              r.suburb === optimistic.suburb && r.label === optimistic.label
-            );
-            if (!exists) {
-              setDefaultReport(null);
-              setSuburbFilter('Torbay');
-              setReportSuburbFilter('');
-              
-            }
-          }
         }
       } catch { /* ignore */ }
     };
 
-    await Promise.all([applyDefault(), loadList(), loadSentStats()]);
+    await Promise.all([loadList(), loadSentStats()]);
     setLoading(false);
-  }, [loading, loaded, setAvailableReports, setSuburbFilter, setReportSuburbFilter, setLastSoldPreset, loadSentStats, activeQuarter, setActiveQuarter]);
+  }, [loading, loaded, setAvailableReports, loadSentStats]);
 
   const initRef = useRef(false);
   useEffect(() => {
@@ -4959,6 +4960,41 @@ export function ReportFilterSection({
 
   const [defaultReport, setDefaultReport] = useState<{ suburb: string; label: string } | null>(null);
   const [savingDefault, setSavingDefault] = useState(false);
+  const [savingFinished, setSavingFinished] = useState(false);
+  const [finishedError, setFinishedError] = useState('');
+
+  useEffect(() => {
+    if (!loaded || availableReports.length > 0 || activeQuarter) return;
+
+    let cancelled = false;
+    fetch('/api/admin/outreach/default-report')
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Failed to load default report');
+        const data = await res.json();
+        const report = data?.defaultReport;
+        if (cancelled || !report?.suburb || !report?.label) return;
+        setDefaultReport({ suburb: report.suburb, label: report.label });
+        setSuburbFilter(report.suburb);
+        setReportSuburbFilter(report.suburb);
+        setActiveQuarter(report.label);
+        setLastSoldPreset('all');
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) console.error('Error loading default report:', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    loaded,
+    availableReports.length,
+    activeQuarter,
+    setSuburbFilter,
+    setReportSuburbFilter,
+    setActiveQuarter,
+    setLastSoldPreset,
+  ]);
 
   const setAsDefault = async () => {
     if (!reportSuburbFilter || !activeQuarter) return;
@@ -4975,6 +5011,42 @@ export function ReportFilterSection({
       }
     } catch { /* ignore */ }
     setSavingDefault(false);
+  };
+
+  const toggleFinished = async () => {
+    if (!reportSuburbFilter || !activeQuarter || savingFinished) return;
+    const finished = !periodFinished;
+    setSavingFinished(true);
+    setFinishedError('');
+    try {
+      const res = await fetch('/api/admin/outreach/finished-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quarter: activeQuarter, finished }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Failed to update finished report status');
+      }
+
+      finishedReqIdRef.current += 1;
+      setPeriodFinished(finished);
+
+      if (finished && allQuarters[0] && periodSortValue(allQuarters[0]) > periodSortValue(activeQuarter)) {
+        setActiveQuarter(allQuarters[0]);
+        setReportSuburbFilter('');
+        setSentStatusFilter('all');
+        setShowAllSuburbs(false);
+        onClearRunFilter();
+      } else if (finished) {
+        setReportSuburbFilter('');
+      }
+    } catch (error) {
+      console.error('Error updating finished report status:', error);
+      setFinishedError(error instanceof Error ? error.message : 'Failed to update finished report status');
+    } finally {
+      setSavingFinished(false);
+    }
   };
 
   const isCurrentDefault =
@@ -5002,23 +5074,44 @@ export function ReportFilterSection({
   }, [activeQuarter, allQuarters, setActiveQuarter]);
 
   useEffect(() => {
-    if (!activeQuarter || reportSuburbFilter) return;
-    const fallback = availableReports
-      .filter((report) => report.label === activeQuarter && report.suburb !== 'North Shore')
-      .sort((a, b) => (b.uploaded_at || '').localeCompare(a.uploaded_at || ''))[0];
-    if (fallback) {
-      setSuburbFilter(fallback.suburb);
-      setReportSuburbFilter(fallback.suburb);
-      setLastSoldPreset('all');
+    if (!activeQuarter) {
+      setDefaultReport(null);
+      return;
     }
-  }, [
-    activeQuarter,
-    availableReports,
-    reportSuburbFilter,
-    setSuburbFilter,
-    setReportSuburbFilter,
-    setLastSoldPreset,
-  ]);
+    if (defaultReport?.label === activeQuarter) return;
+
+    let cancelled = false;
+    fetch(`/api/admin/outreach/default-report?quarter=${encodeURIComponent(activeQuarter)}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Failed to load default report');
+        const data = await res.json();
+        const report = data?.defaultReport;
+        if (cancelled) return;
+
+        if (
+          report?.label === activeQuarter &&
+          typeof report?.suburb === 'string' &&
+          availableReports.some((item) => item.label === activeQuarter && item.suburb === report.suburb)
+        ) {
+          setDefaultReport({ suburb: report.suburb, label: report.label });
+          setSuburbFilter(report.suburb);
+          setReportSuburbFilter(report.suburb);
+          setLastSoldPreset('all');
+        } else {
+          setDefaultReport(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          console.error('Error loading default report:', error);
+          setDefaultReport(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeQuarter, availableReports, defaultReport, setSuburbFilter, setReportSuburbFilter, setLastSoldPreset]);
 
   const orderedSuburbs = useMemo(() => {
     const latestBySuburb = new Map<string, string>();
@@ -5046,18 +5139,64 @@ export function ReportFilterSection({
     return set;
   }, [orderedSuburbs, suburbSentStats]);
 
-  const visibleSuburbs = useMemo(() => {
-    if (showAllSuburbs) return orderedSuburbs;
-    return orderedSuburbs.filter(s => !fullySentSuburbs.has(s));
-  }, [orderedSuburbs, fullySentSuburbs, showAllSuburbs]);
-
-  const hiddenCount = fullySentSuburbs.size;
+  const activeQuarterFullyFinished =
+    !!activeQuarter &&
+    (periodFinished ||
+      (sentStatsQuarter === activeQuarter &&
+        orderedSuburbs.length > 0 &&
+        orderedSuburbs.every((suburb) => fullySentSuburbs.has(suburb))));
 
   useEffect(() => {
-    if (reportSuburbFilter && fullySentSuburbs.has(reportSuburbFilter)) {
-      setShowAllSuburbs(true);
+    if (
+      !activeQuarterFullyFinished ||
+      !reportSuburbFilter ||
+      manualSelectionQuarter === activeQuarter
+    ) {
+      return;
     }
-  }, [reportSuburbFilter, fullySentSuburbs]);
+    setSuburbFilter('');
+    setReportSuburbFilter('');
+  }, [
+    activeQuarterFullyFinished,
+    reportSuburbFilter,
+    manualSelectionQuarter,
+    activeQuarter,
+    setSuburbFilter,
+    setReportSuburbFilter,
+  ]);
+
+  useEffect(() => {
+    if (!activeQuarter || reportSuburbFilter || activeQuarterFullyFinished) return;
+    const fallback = availableReports
+      .filter((report) =>
+        report.label === activeQuarter &&
+        report.suburb !== 'North Shore'
+      )
+      .sort((a, b) => (b.uploaded_at || '').localeCompare(a.uploaded_at || ''))[0];
+    if (fallback) {
+      setSuburbFilter(fallback.suburb);
+      setReportSuburbFilter(fallback.suburb);
+      setLastSoldPreset('all');
+    }
+  }, [
+    activeQuarter,
+    activeQuarterFullyFinished,
+    availableReports,
+    reportSuburbFilter,
+    setSuburbFilter,
+    setReportSuburbFilter,
+    setLastSoldPreset,
+  ]);
+
+  const visibleSuburbs = useMemo(() => {
+    if (showAllSuburbs) return orderedSuburbs;
+    if (periodFinished) return [];
+    return orderedSuburbs.filter(s => !fullySentSuburbs.has(s));
+  }, [orderedSuburbs, fullySentSuburbs, showAllSuburbs, periodFinished]);
+
+  const hiddenCount = periodFinished
+    ? orderedSuburbs.length
+    : orderedSuburbs.filter((suburb) => fullySentSuburbs.has(suburb)).length;
 
   return (
     <>
@@ -5074,34 +5213,12 @@ export function ReportFilterSection({
           return (
             <button
               key={label}
-              onClick={async () => {
+              onClick={() => {
+                setManualSelectionQuarter('');
                 setActiveQuarter(label);
                 setReportSuburbFilter('');
                 setSentStatusFilter('all');
                 onClearRunFilter();
-
-                try {
-                  const res = await fetch(`/api/admin/outreach/default-report?quarter=${encodeURIComponent(label)}`);
-                  if (res.ok) {
-                    const d = await res.json();
-                    if (d?.defaultReport?.suburb && d?.defaultReport?.label === label) {
-                      setDefaultReport(d.defaultReport);
-                      setSuburbFilter(d.defaultReport.suburb);
-                      setReportSuburbFilter(d.defaultReport.suburb);
-                      setLastSoldPreset('all');
-                    } else {
-                      setDefaultReport(null);
-                      const fallback = availableReports
-                        .filter((report) => report.label === label && report.suburb !== 'North Shore')
-                        .sort((a, b) => (b.uploaded_at || '').localeCompare(a.uploaded_at || ''))[0];
-                      if (fallback) {
-                        setSuburbFilter(fallback.suburb);
-                        setReportSuburbFilter(fallback.suburb);
-                        setLastSoldPreset('all');
-                      }
-                    }
-                  }
-                } catch { /* ignore */ }
               }}
               style={{
                 padding: '7px 14px',
@@ -5125,6 +5242,7 @@ export function ReportFilterSection({
               <button
                 key={s}
                 onClick={() => {
+                  setManualSelectionQuarter(activeQuarter);
                   if (reportSuburbFilter === s) {
                     setReportSuburbFilter('');
                   } else {
@@ -5186,22 +5304,46 @@ export function ReportFilterSection({
             )}
           </div>
           {reportSuburbFilter && (
-            <button
-              onClick={setAsDefault}
-              disabled={savingDefault}
-              title="Set as default report selection"
-              style={{
-                padding: '6px 12px',
-                backgroundColor: isCurrentDefault ? '#fefce8' : '#fffbeb',
-                color: isCurrentDefault ? '#16a34a' : '#b45309',
-                border: isCurrentDefault ? '2px solid #fde047' : '2px solid #fcd34d',
-                borderRadius: '8px', cursor: savingDefault ? 'wait' : 'pointer', fontSize: '0.8rem',
-                fontWeight: '600', marginBottom: '10px',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              {savingDefault ? 'Saving…' : isCurrentDefault ? '★ Default' : '☆ Set as default report'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+              <button
+                onClick={setAsDefault}
+                disabled={savingDefault}
+                title="Set as default report selection"
+                style={{
+                  padding: '6px 12px',
+                  backgroundColor: isCurrentDefault ? '#fefce8' : '#fffbeb',
+                  color: isCurrentDefault ? '#16a34a' : '#b45309',
+                  border: isCurrentDefault ? '2px solid #fde047' : '2px solid #fcd34d',
+                  borderRadius: '8px', cursor: savingDefault ? 'wait' : 'pointer', fontSize: '0.8rem',
+                  fontWeight: '600',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                {savingDefault ? 'Saving…' : isCurrentDefault ? '★ Default' : '☆ Set as default report'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleFinished}
+                disabled={savingFinished}
+                aria-pressed={periodFinished}
+                title={periodFinished ? 'Reopen this report period' : 'Mark all areas in this report period as finished'}
+                style={{
+                  padding: '6px 12px',
+                  backgroundColor: periodFinished ? '#dcfce7' : 'white',
+                  color: periodFinished ? '#15803d' : '#475569',
+                  border: `2px solid ${periodFinished ? '#86efac' : '#cbd5e1'}`,
+                  borderRadius: '8px', cursor: savingFinished ? 'wait' : 'pointer', fontSize: '0.8rem',
+                  fontWeight: '600',
+                }}
+              >
+                {savingFinished ? 'Saving…' : periodFinished ? '✓ Finished' : 'Finished'}
+              </button>
+            </div>
+          )}
+          {finishedError && (
+            <p role="alert" style={{ color: '#b91c1c', fontSize: '0.8rem', marginBottom: '10px' }}>
+              {finishedError}
+            </p>
           )}
         </>
       )}
